@@ -1,6 +1,5 @@
 //! The Stinger Horn.
 
-use pumpkin_plugin_api::item::Item;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
@@ -23,11 +22,11 @@ impl StingerHorn {
     ///
     /// Nothing calls this yet — the drop table lists it but the host cannot be told to deliver
     /// it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
-    #[must_use]
-    pub(crate) fn stack() -> ItemStack {
-        ItemBuilder::of(99, Item::Bone)
+    pub(crate) async fn stack() -> ItemStack {
+        ItemBuilder::of(99, "bone")
             .name(TextComponent::text("Stinger Horn").color_rgb(rgb(0x03, 0xAC, 0x13)))
             .lore(vec![TextComponent::text("Stinger Horn of a Stinger.")])
             .build()
+            .await
     }
 }

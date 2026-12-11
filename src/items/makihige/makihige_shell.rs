@@ -1,6 +1,5 @@
 //! The Makihige Shell.
 
-use pumpkin_plugin_api::item::Item;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
@@ -23,11 +22,11 @@ impl MakihigeShell {
     ///
     /// Nothing calls this yet — the drop table lists it but the host cannot be told to deliver
     /// it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
-    #[must_use]
-    pub(crate) fn stack() -> ItemStack {
-        ItemBuilder::of(60, Item::TurtleScute)
+    pub(crate) async fn stack() -> ItemStack {
+        ItemBuilder::of(60, "turtle_scute")
             .name(TextComponent::text("Makihige Shell").color_rgb(rgb(0xFF, 0x77, 0x1C)))
             .lore(vec![TextComponent::text("Makihige Shell of a Makihige.")])
             .build()
+            .await
     }
 }

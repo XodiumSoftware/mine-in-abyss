@@ -1,6 +1,5 @@
 //! The Kuongatari Juice.
 
-use pumpkin_plugin_api::item::Item;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
@@ -23,13 +22,13 @@ impl KuongatariJuice {
     ///
     /// Nothing calls this yet — the drop table lists it but the host cannot be told to deliver
     /// it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
-    #[must_use]
-    pub(crate) fn stack() -> ItemStack {
-        ItemBuilder::of(52, Item::HoneyBottle)
+    pub(crate) async fn stack() -> ItemStack {
+        ItemBuilder::of(52, "honey_bottle")
             .name(TextComponent::text("Kuongatari Juice").color_rgb(rgb(0x1F, 0xB5, 0x3D)))
             .lore(vec![TextComponent::text(
                 "Kuongatari Juice of a Kuongatari.",
             )])
             .build()
+            .await
     }
 }

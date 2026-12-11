@@ -43,20 +43,20 @@ fn effect(kind: StatusEffectType, seconds: u32, amplifier: u8) -> StatusEffectIn
 }
 
 /// Returns the curse strain the player is currently carrying, `0` if unafflicted.
-#[must_use]
-pub(crate) fn strain(player: &Player) -> u8 {
+pub(crate) async fn strain(player: &Player) -> u8 {
     player
         .get_byte(PLUGIN_ID, STRAIN_KEY)
+        .await
         .and_then(|strain| u8::try_from(strain).ok())
         .unwrap_or(0)
 }
 
 /// Stores the player's curse strain, clearing it when `strain` is `0`.
-fn store(player: &Player, strain: u8) {
+async fn store(player: &Player, strain: u8) {
     if strain == 0 {
-        player.remove_custom_data(PLUGIN_ID, STRAIN_KEY);
+        player.remove_custom_data(PLUGIN_ID, STRAIN_KEY).await;
     } else if let Ok(strain) = i8::try_from(strain) {
-        player.set_byte(PLUGIN_ID, STRAIN_KEY, strain);
+        player.set_byte(PLUGIN_ID, STRAIN_KEY, strain).await;
     }
 }
 
@@ -65,18 +65,21 @@ fn store(player: &Player, strain: u8) {
 /// The severity comes from [`Layer::curse`], so it scales with depth without a
 /// table to keep in sync. It is added to the player's accumulated strain, which is
 /// what actually decides the symptoms.
-pub(crate) fn apply(player: &Player, from: Layer) {
-    let strain = strain(player).saturating_add(from.curse()).min(MAX_STRAIN);
-    store(player, strain);
-    inflict(player, strain);
+pub(crate) async fn apply(player: &Player, from: Layer) {
+    let strain = strain(player)
+        .await
+        .saturating_add(from.curse())
+        .min(MAX_STRAIN);
+    store(player, strain).await;
+    inflict(player, strain).await;
 }
 
 /// Clears the player's accumulated curse strain.
 ///
 /// Called when a player reaches the surface, and when they respawn, so a death never
 /// leaves a permanent debuff behind.
-pub(crate) fn cure(player: &Player) {
-    store(player, 0);
+pub(crate) async fn cure(player: &Player) {
+    store(player, 0).await;
 }
 
 /// Inflicts the symptoms of a given total `strain` on `player`.
@@ -84,33 +87,55 @@ pub(crate) fn cure(player: &Player) {
 /// The arms run from 1 to [`MAX_STRAIN`]; the catch-all is the fatal tier, so a strain of
 /// `6` **or more** kills. Strain cannot exceed `MAX_STRAIN` while [`apply`] is the only
 /// writer, so in practice that means exactly 6.
-fn inflict(player: &Player, strain: u8) {
+async fn inflict(player: &Player, strain: u8) {
     match strain {
         0 => {}
         1 => {
-            player.add_effect(effect(StatusEffectType::Nausea, 5, 0));
+            player
+                .add_effect(effect(StatusEffectType::Nausea, 5, 0))
+                .await;
         }
         2 => {
-            player.add_effect(effect(StatusEffectType::Nausea, 8, 1));
-            player.add_effect(effect(StatusEffectType::Weakness, 5, 0));
+            player
+                .add_effect(effect(StatusEffectType::Nausea, 8, 1))
+                .await;
+            player
+                .add_effect(effect(StatusEffectType::Weakness, 5, 0))
+                .await;
         }
         3 => {
-            player.add_effect(effect(StatusEffectType::Nausea, 12, 2));
-            player.add_effect(effect(StatusEffectType::Blindness, 2, 0));
-            player.add_effect(effect(StatusEffectType::Slowness, 8, 1));
+            player
+                .add_effect(effect(StatusEffectType::Nausea, 12, 2))
+                .await;
+            player
+                .add_effect(effect(StatusEffectType::Blindness, 2, 0))
+                .await;
+            player
+                .add_effect(effect(StatusEffectType::Slowness, 8, 1))
+                .await;
         }
         4 => {
-            player.add_effect(effect(StatusEffectType::Nausea, 15, 2));
-            player.add_effect(effect(StatusEffectType::Blindness, 4, 0));
-            player.add_effect(effect(StatusEffectType::Weakness, 12, 0));
+            player
+                .add_effect(effect(StatusEffectType::Nausea, 15, 2))
+                .await;
+            player
+                .add_effect(effect(StatusEffectType::Blindness, 4, 0))
+                .await;
+            player
+                .add_effect(effect(StatusEffectType::Weakness, 12, 0))
+                .await;
         }
         5 => {
-            player.add_effect(effect(StatusEffectType::Blindness, 8, 0));
-            player.add_effect(effect(StatusEffectType::Weakness, 20, 2));
+            player
+                .add_effect(effect(StatusEffectType::Blindness, 8, 0))
+                .await;
+            player
+                .add_effect(effect(StatusEffectType::Weakness, 20, 2))
+                .await;
             player.set_health(player.get_health().min(1.0));
         }
         _ => {
-            player.kill();
+            player.kill().await;
         }
     }
 }

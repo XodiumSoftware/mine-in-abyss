@@ -1,6 +1,5 @@
 //! The Spikewalker Meat.
 
-use pumpkin_plugin_api::item::Item;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
@@ -23,13 +22,13 @@ impl SpikewalkerMeat {
     ///
     /// Nothing calls this yet — the drop table lists it but the host cannot be told to deliver
     /// it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
-    #[must_use]
-    pub(crate) fn stack() -> ItemStack {
-        ItemBuilder::of(89, Item::Beef)
+    pub(crate) async fn stack() -> ItemStack {
+        ItemBuilder::of(89, "beef")
             .name(TextComponent::text("Spikewalker Meat").color_rgb(rgb(0x75, 0x52, 0x37)))
             .lore(vec![TextComponent::text(
                 "Spikewalker Meat of a Spikewalker.",
             )])
             .build()
+            .await
     }
 }

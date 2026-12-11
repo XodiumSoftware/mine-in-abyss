@@ -23,9 +23,7 @@
 //! except the respawn packet itself, which is what puts the player back in a playable
 //! state.
 
-use pumpkin_plugin_api::events::EventHandler;
-use pumpkin_plugin_api::events::player::player_respawn::PlayerRespawnEvent;
-use pumpkin_plugin_api::events_wit::PlayerRespawnEventData;
+use pumpkin_plugin_api::events::{EventHandler, EventRef, PlayerRespawnEvent};
 use pumpkin_plugin_api::{Context, Server};
 
 use crate::events::event::Event;
@@ -37,38 +35,40 @@ use crate::utils::{clear_fall, world_for};
 pub(crate) struct LayerRespawn;
 
 impl Event for LayerRespawn {
-    fn register(context: &Context) {
-        context
-            .register_event_handler::<PlayerRespawnEvent, _>(
-                LayerRespawn,
-                Self::PRIORITY,
-                Self::BLOCKING,
-            )
-            .unwrap_or_else(|_| Self::fail("LayerRespawn"));
+    async fn register(context: &Context) {
+        context.register_event_handler::<PlayerRespawnEvent, _>(
+            LayerRespawn,
+            Self::PRIORITY,
+            Self::BLOCKING,
+        );
     }
 }
 
 impl EventHandler<PlayerRespawnEvent> for LayerRespawn {
-    fn handle(&self, server: Server, event: PlayerRespawnEventData) -> PlayerRespawnEventData {
-        super::curse::cure(&event.player);
-        clear_fall(&event.player);
+    async fn handle(&self, server: Server, event: EventRef<'_, PlayerRespawnEvent>) {
+        let Ok(data) = event.get() else {
+            return;
+        };
+
+        super::curse::cure(&data.player).await;
+        clear_fall(&data.player);
 
         let Some(world) = world_for(&server, Layer::Orth, "a respawn cannot return to Orth") else {
-            return event;
+            return;
         };
 
         let spawn = world.get_spawn_location();
-        event.player.teleport(
-            (
-                f64::from(spawn.pos.x) + 0.5,
-                f64::from(spawn.pos.y),
-                f64::from(spawn.pos.z) + 0.5,
-            ),
-            Some(spawn.yaw),
-            Some(spawn.pitch),
-            world,
-        );
-
-        event
+        data.player
+            .teleport(
+                (
+                    f64::from(spawn.pos.x) + 0.5,
+                    f64::from(spawn.pos.y),
+                    f64::from(spawn.pos.z) + 0.5,
+                ),
+                Some(spawn.yaw),
+                Some(spawn.pitch),
+                world,
+            )
+            .await;
     }
 }

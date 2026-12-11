@@ -1,6 +1,5 @@
 //! The Swarmshocker Charged Powder.
 
-use pumpkin_plugin_api::item::Item;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
@@ -23,9 +22,8 @@ impl SwarmshockerChargedPowder {
     ///
     /// Nothing calls this yet — the drop table lists it but the host cannot be told to deliver
     /// it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
-    #[must_use]
-    pub(crate) fn stack() -> ItemStack {
-        ItemBuilder::of(103, Item::Gunpowder)
+    pub(crate) async fn stack() -> ItemStack {
+        ItemBuilder::of(103, "gunpowder")
             .name(
                 TextComponent::text("Swarmshocker Charged Powder").color_rgb(rgb(0x25, 0x7B, 0xEB)),
             )
@@ -33,5 +31,6 @@ impl SwarmshockerChargedPowder {
                 "Swarmshocker Charged Powder of a Swarmhoarder.",
             )])
             .build()
+            .await
     }
 }

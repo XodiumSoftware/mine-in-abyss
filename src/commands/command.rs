@@ -26,7 +26,7 @@ pub(crate) trait Command {
     /// # Panics
     ///
     /// Panics if the host refuses the permission node, which is a wiring bug.
-    fn register(context: &Context);
+    async fn register(context: &Context);
 
     /// Panics because registering `command`'s permission node failed.
     ///

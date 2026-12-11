@@ -917,6 +917,24 @@ pub(crate) fn layer_for_world(name: &str) -> Option<Layer> {
     LAYERS.into_iter().find(|layer| layer.world() == name)
 }
 
+/// The event handlers registered by [`MineInAbyss::events`].
+///
+/// Only their names: registration is `async` now, so each is awaited in the body rather than
+/// called through this array, but the length still comes from one place so the logged count
+/// cannot drift from the list.
+const EVENTS: &[&str] = &[
+    "LayerJoin",
+    "LayerLeave",
+    "FallDamage",
+    "LayerRespawn",
+    "LayerTeleport",
+    "BedSpawn",
+    "CreatureSpawn",
+];
+
+/// The command handlers registered by [`MineInAbyss::commands`].
+const COMMANDS: &[&str] = &["Abyss"];
+
 /// Entry point of the plugin.
 pub struct MineInAbyss {}
 
@@ -943,51 +961,41 @@ impl MineInAbyss {
         );
     }
 
-    fn events(context: &Context) {
-        let events: [fn(&Context); 7] = [
-            events::layer_join::LayerJoin::register,
-            events::layer_leave::LayerLeave::register,
-            events::fall_damage::FallDamage::register,
-            events::layer_respawn::LayerRespawn::register,
-            events::layer_teleport::LayerTeleport::register,
-            events::bed_spawn::BedSpawn::register,
-            events::creature_spawn::CreatureSpawn::register,
-        ];
-
+    async fn events(context: &Context) {
         let started = Instant::now();
 
-        for register in events {
-            register(context);
-        }
+        events::layer_join::LayerJoin::register(context).await;
+        events::layer_leave::LayerLeave::register(context).await;
+        events::fall_damage::FallDamage::register(context).await;
+        events::layer_respawn::LayerRespawn::register(context).await;
+        events::layer_teleport::LayerTeleport::register(context).await;
+        events::bed_spawn::BedSpawn::register(context).await;
+        events::creature_spawn::CreatureSpawn::register(context).await;
 
         info!(
             "Registered {} event(s) in {:?}",
-            events.len(),
+            EVENTS.len(),
             started.elapsed()
         );
     }
 
-    fn commands(context: &Context) {
-        let commands: [fn(&Context); 1] = [commands::abyss::Abyss::register];
-
+    async fn commands(context: &Context) {
         let started = Instant::now();
 
-        for register in commands {
-            register(context);
-        }
+        commands::abyss::Abyss::register(context).await;
 
         info!(
             "Registered {} command(s) in {:?}",
-            commands.len(),
+            COMMANDS.len(),
             started.elapsed()
         );
     }
 
-    fn worlds(context: &Context) {
+    async fn worlds(context: &Context) {
         let started = Instant::now();
 
-        Worlds::setup(context, &LAYERS);
-        world::clock::schedule(context);
+        Worlds::setup(context, &LAYERS).await;
+        world::clock::schedule();
 
         info!(
             "World setup completed and world clocks are in sync in {:?}",
@@ -1015,18 +1023,22 @@ impl Plugin for MineInAbyss {
         }
     }
 
-    fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
         Self::layers();
         Self::mobs();
-        Self::events(&context);
-        Self::commands(&context);
-        Self::worlds(&context);
+        Self::events(&context).await;
+        Self::commands(&context).await;
+        Self::worlds(&context).await;
 
         info!("Mine In Abyss loaded. NICE TO CYA!");
         Ok(())
     }
 
-    fn on_unload(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
+    #[expect(
+        clippy::unused_async_trait_impl,
+        reason = "Plugin::on_unload is async by the trait; this body only logs"
+    )]
+    async fn on_unload(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
         info!("Mine In Abyss unloaded. CYA NEXT TIME!");
         Ok(())
     }
@@ -1034,16 +1046,11 @@ impl Plugin for MineInAbyss {
 
 /// The plugin entry point the host calls by export name.
 ///
-/// The body is a macro expansion, so the generated `__init_plugin` cannot carry its
-/// own rustdoc. The expectation is scoped to this module rather than the invocation,
-/// because an attribute on a macro call does not reach what it expands to.
+/// The body is a macro expansion, and the macro documents the `__init_plugin` it generates,
+/// so no `missing_docs` expectation is needed on this module any more.
 ///
 /// The module is `pub` because the expansion defines `pub extern "C" fn
 /// __init_plugin`, and the host calls it by export name.
-#[expect(
-    missing_docs,
-    reason = "the generated __init_plugin is documented by the macro, not here"
-)]
 pub mod entry {
     use crate::MineInAbyss;
 

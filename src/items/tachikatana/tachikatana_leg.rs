@@ -1,6 +1,5 @@
 //! The Tachikatana Leg.
 
-use pumpkin_plugin_api::item::Item;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
@@ -23,13 +22,13 @@ impl TachikatanaLeg {
     ///
     /// Nothing calls this yet — the drop table lists it but the host cannot be told to deliver
     /// it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
-    #[must_use]
-    pub(crate) fn stack() -> ItemStack {
-        ItemBuilder::of(105, Item::Beef)
+    pub(crate) async fn stack() -> ItemStack {
+        ItemBuilder::of(105, "beef")
             .name(TextComponent::text("Tachikatana Leg").color_rgb(rgb(0x00, 0xFF, 0xFF)))
             .lore(vec![TextComponent::text(
                 "Tachikatana Leg of a Tachikatana.",
             )])
             .build()
+            .await
     }
 }

@@ -1,11 +1,11 @@
 //! The Kuongatari, a hostile mob of the Abyss.
 
+use pumpkin_plugin_api::World;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::attributes::Attribute;
 use pumpkin_plugin_api::wit::pumpkin::plugin::entity_types::EntityType;
-use pumpkin_plugin_api::world::{Entity, World};
 
-use crate::entities::entity_builder::EntityBuilder;
+use crate::entities::entity_builder::{EntityBuilder, SpawnFuture};
 use crate::entities::mobs::mob_category::MobCategory;
 use crate::layer::Layer;
 use crate::utils::rgb;
@@ -22,17 +22,22 @@ impl Kuongatari {
     pub(crate) const CATEGORY: MobCategory = MobCategory::Hostile;
 
     /// Spawns this kind in `world` at `position`.
-    pub(crate) fn spawn(world: &World, position: (f64, f64, f64)) -> Entity {
-        EntityBuilder::of(41, EntityType::Spider)
-            .name(TextComponent::text("Kuongatari").color_rgb(rgb(0x1F, 0xB5, 0x3D)))
-            .apply(|entity| {
-                if let Some(living) = entity.as_living() {
-                    living.set_attribute_base(Attribute::MaxHealth, 30.0);
-                    living.set_health(30.0);
-                }
+    pub(crate) fn spawn(world: &World, position: (f64, f64, f64)) -> SpawnFuture<'_> {
+        Box::pin(async move {
+            EntityBuilder::of(41, EntityType::Spider)
+                .name(TextComponent::text("Kuongatari").color_rgb(rgb(0x1F, 0xB5, 0x3D)))
+                .apply(|entity| {
+                    Box::pin(async move {
+                        if let Some(living) = entity.as_living() {
+                            living.set_attribute_base(Attribute::MaxHealth, 30.0);
+                            living.set_health(30.0);
+                        }
 
-                Kuongatari::CATEGORY.apply_ai(entity);
-            })
-            .build(world, position)
+                        Kuongatari::CATEGORY.apply_ai(entity).await;
+                    })
+                })
+                .build(world, position)
+                .await
+        })
     }
 }

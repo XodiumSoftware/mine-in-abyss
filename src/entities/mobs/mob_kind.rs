@@ -10,8 +10,8 @@
 //! copy them into a plain struct to iterate over.
 
 use pumpkin_plugin_api::World;
-use pumpkin_plugin_api::world::Entity;
 
+use crate::entities::entity_builder::SpawnFuture;
 use crate::entities::mobs::mob_category::MobCategory;
 use crate::layer::Layer;
 
@@ -32,7 +32,10 @@ pub(crate) struct MobKind {
     #[expect(dead_code, reason = "no rule reads a mob's category yet")]
     pub(crate) category: MobCategory,
     /// Spawns the kind, from the kind's own `spawn` constructor.
-    pub(crate) spawn: fn(&World, (f64, f64, f64)) -> Entity,
+    ///
+    /// Returns a boxed future because spawning an entity is `async`, and a plain `fn`
+    /// pointer cannot carry an `async fn`. The caller awaits it.
+    pub(crate) spawn: fn(&World, (f64, f64, f64)) -> SpawnFuture<'_>,
 }
 
 impl MobKind {
@@ -41,7 +44,7 @@ impl MobKind {
         name: &'static str,
         layers: &'static [Layer],
         category: MobCategory,
-        spawn: fn(&World, (f64, f64, f64)) -> Entity,
+        spawn: fn(&World, (f64, f64, f64)) -> SpawnFuture<'_>,
     ) -> Self {
         Self {
             name,

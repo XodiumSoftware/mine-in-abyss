@@ -1,6 +1,5 @@
 //! The Spikewalker Spike.
 
-use pumpkin_plugin_api::item::Item;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
@@ -23,13 +22,13 @@ impl SpikewalkerSpike {
     ///
     /// Nothing calls this yet — the drop table lists it but the host cannot be told to deliver
     /// it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
-    #[must_use]
-    pub(crate) fn stack() -> ItemStack {
-        ItemBuilder::of(88, Item::Flint)
+    pub(crate) async fn stack() -> ItemStack {
+        ItemBuilder::of(88, "flint")
             .name(TextComponent::text("Spikewalker Spike").color_rgb(rgb(0x75, 0x52, 0x37)))
             .lore(vec![TextComponent::text(
                 "Spikewalker Spike of a Spikewalker.",
             )])
             .build()
+            .await
     }
 }

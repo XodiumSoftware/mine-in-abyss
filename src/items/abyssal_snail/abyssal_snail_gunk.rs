@@ -1,6 +1,5 @@
 //! The gunk an Abyssal Snail leaves behind, and a third.
 
-use pumpkin_plugin_api::item::Item;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
@@ -24,13 +23,13 @@ impl AbyssalSnailGunk {
     ///
     /// Nothing calls this yet — the Snail's loot table lists the drop but the host cannot be
     /// told to deliver it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
-    #[must_use]
-    pub(crate) fn stack() -> ItemStack {
-        ItemBuilder::of(3, Item::SlimeBall)
+    pub(crate) async fn stack() -> ItemStack {
+        ItemBuilder::of(3, "slime_ball")
             .name(TextComponent::text("Abyssal Snail Gunk").color_rgb(rgb(0x78, 0x5F, 0x34)))
             .lore(vec![TextComponent::text(
                 "Viscous gunk left by an Abyssal Snail.",
             )])
             .build()
+            .await
     }
 }

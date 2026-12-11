@@ -8,10 +8,13 @@
 //! to the `TextComponent` its module builds.
 
 use pumpkin_plugin_api::World;
-use pumpkin_plugin_api::world::Entity;
+
+use crate::entities::entity_builder::SpawnFuture;
 
 /// A trader's spawn constructor, taking the world and a position.
-pub(crate) type Spawn = fn(&World, (f64, f64, f64)) -> Entity;
+///
+/// Returns a boxed future because spawning an entity is `async`; the caller awaits it.
+pub(crate) type Spawn = fn(&World, (f64, f64, f64)) -> SpawnFuture<'_>;
 
 /// Every trader name `/abyss spawn` accepts.
 pub(crate) const NAMES: &[&str] = &[

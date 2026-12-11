@@ -1,6 +1,5 @@
 //! The Makihige Tentacle.
 
-use pumpkin_plugin_api::item::Item;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
@@ -23,13 +22,13 @@ impl MakihigeTentacle {
     ///
     /// Nothing calls this yet — the drop table lists it but the host cannot be told to deliver
     /// it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
-    #[must_use]
-    pub(crate) fn stack() -> ItemStack {
-        ItemBuilder::of(61, Item::PhantomMembrane)
+    pub(crate) async fn stack() -> ItemStack {
+        ItemBuilder::of(61, "phantom_membrane")
             .name(TextComponent::text("Makihige Tentacle").color_rgb(rgb(0xFF, 0x77, 0x1C)))
             .lore(vec![TextComponent::text(
                 "Makihige Tentacle of a Makihige.",
             )])
             .build()
+            .await
     }
 }

@@ -60,7 +60,7 @@ impl RegisterCommand for Abyss {
         "Move to a layer of the Abyss without the curse"
     }
 
-    fn register(context: &Context) {
+    async fn register(context: &Context) {
         let names: Vec<String> = Self::names().iter().map(ToString::to_string).collect();
 
         let layer_leaf =
@@ -88,7 +88,9 @@ impl RegisterCommand for Abyss {
             )
             .execute(Abyss);
 
-        context.register_command(command, &Self::permission_node());
+        context
+            .register_command(command, Self::permission_node())
+            .await;
 
         context
             .register_permission(&Permission {
@@ -102,18 +104,18 @@ impl RegisterCommand for Abyss {
 }
 
 impl CommandHandler for Abyss {
-    fn handle(
+    async fn handle(
         &self,
         sender: CommandSender,
         server: Server,
         args: ConsumedArgs,
     ) -> Result<i32, CommandError> {
         if let Arg::Simple(item) = args.get_value("item") {
-            return Ok(give(&sender, &item));
+            return Ok(give(&sender, &item).await);
         }
 
         if let Arg::Simple(entity) = args.get_value("entity") {
-            return Ok(spawn(&sender, &entity));
+            return Ok(spawn(&sender, &entity).await);
         }
 
         let Arg::Simple(layer) = args.get_value("layer") else {
@@ -150,7 +152,9 @@ impl CommandHandler for Abyss {
         };
 
         let (x, _, z) = player.get_position();
-        player.teleport((x, Layer::entry_y(), z), None, None, world);
+        player
+            .teleport((x, Layer::entry_y(), z), None, None, world)
+            .await;
 
         sender.send_message(TextComponent::text(&format!(
             "Moved {} to {}.",
@@ -168,13 +172,13 @@ impl CommandHandler for Abyss {
 ///
 /// The first empty slot is filled rather than a fixed one, so repeated use does not overwrite
 /// what was given before. A full inventory is reported rather than silently dropping the item.
-fn give(sender: &CommandSender, name: &str) -> i32 {
+async fn give(sender: &CommandSender, name: &str) -> i32 {
     let Some(player) = sender.as_player() else {
         sender.send_error(TextComponent::text("Only a player can be given an item."));
         return 0;
     };
 
-    let Some(stack) = catalogue::stack(name) else {
+    let Some(stack) = catalogue::stack(name).await else {
         sender.send_error(TextComponent::text(&format!(
             "Unknown item '{name}'. Expected one of: {}.",
             catalogue::NAMES.join(", "),
@@ -190,7 +194,7 @@ fn give(sender: &CommandSender, name: &str) -> i32 {
         return 0;
     };
 
-    inventory.set_item(slot, Some(stack));
+    inventory.set_item(slot, Some(stack)).await;
 
     sender.send_message(TextComponent::text(&format!("Gave one {name}.")));
     1
@@ -205,7 +209,7 @@ fn give(sender: &CommandSender, name: &str) -> i32 {
 ///
 /// The entity is placed two blocks in front of the sender's facing, so it does not appear
 /// inside them.
-fn spawn(sender: &CommandSender, name: &str) -> i32 {
+async fn spawn(sender: &CommandSender, name: &str) -> i32 {
     let Some(player) = sender.as_player() else {
         sender.send_error(TextComponent::text("Only a player can spawn an entity."));
         return 0;
@@ -217,13 +221,13 @@ fn spawn(sender: &CommandSender, name: &str) -> i32 {
     let position = (x + 2.0, y, z + 2.0);
 
     if let Some(kind) = crate::mob_kinds().into_iter().find(|k| k.is_named(name)) {
-        (kind.spawn)(&world, position);
+        (kind.spawn)(&world, position).await;
         sender.send_message(TextComponent::text(&format!("Spawned {}.", kind.name)));
         return 1;
     }
 
     if let Some(constructor) = traders::spawn(name) {
-        constructor(&world, position);
+        constructor(&world, position).await;
         sender.send_message(TextComponent::text(&format!("Spawned {name}.")));
         return 1;
     }

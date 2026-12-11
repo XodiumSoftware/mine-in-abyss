@@ -1,6 +1,5 @@
 //! The Beniguma Fur.
 
-use pumpkin_plugin_api::item::Item;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
@@ -23,11 +22,11 @@ impl BenigumaFur {
     ///
     /// Nothing calls this yet — the drop table lists it but the host cannot be told to deliver
     /// it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
-    #[must_use]
-    pub(crate) fn stack() -> ItemStack {
-        ItemBuilder::of(7, Item::PhantomMembrane)
+    pub(crate) async fn stack() -> ItemStack {
+        ItemBuilder::of(7, "phantom_membrane")
             .name(TextComponent::text("Beniguma Fur").color_rgb(rgb(0x82, 0x42, 0x43)))
             .lore(vec![TextComponent::text("Beniguma Fur of a Beniguma.")])
             .build()
+            .await
     }
 }

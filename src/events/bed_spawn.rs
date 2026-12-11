@@ -22,9 +22,7 @@
 //! using a bed should not silently do nothing.
 
 use pumpkin_plugin_api::common::NamedColor;
-use pumpkin_plugin_api::events::EventHandler;
-use pumpkin_plugin_api::events::player::player_spawn_change::PlayerSpawnChangeEvent;
-use pumpkin_plugin_api::events_wit::PlayerSpawnChangeEventData;
+use pumpkin_plugin_api::events::{EventHandler, EventRef, PlayerSpawnChangeEvent};
 use pumpkin_plugin_api::{Context, Server};
 
 use crate::events::event::Event;
@@ -35,36 +33,35 @@ use crate::utils::tell;
 pub(crate) struct BedSpawn;
 
 impl Event for BedSpawn {
-    fn register(context: &Context) {
-        context
-            .register_event_handler::<PlayerSpawnChangeEvent, _>(
-                BedSpawn,
-                Self::PRIORITY,
-                Self::BLOCKING,
-            )
-            .unwrap_or_else(|_| Self::fail("BedSpawn"));
+    async fn register(context: &Context) {
+        context.register_event_handler::<PlayerSpawnChangeEvent, _>(
+            BedSpawn,
+            Self::PRIORITY,
+            Self::BLOCKING,
+        );
     }
 }
 
 impl EventHandler<PlayerSpawnChangeEvent> for BedSpawn {
-    fn handle(
-        &self,
-        _server: Server,
-        event: PlayerSpawnChangeEventData,
-    ) -> PlayerSpawnChangeEventData {
-        if event.forced || event.new_spawn.is_none() {
-            return event;
+    async fn handle(&self, _server: Server, event: EventRef<'_, PlayerSpawnChangeEvent>) {
+        let Ok(data) = event.get() else {
+            return;
+        };
+
+        if data.forced || data.new_spawn.is_none() {
+            return;
         }
 
         tell(
-            &event.player,
+            &data.player,
             "The Abyss does not let you set a spawn point.",
             NamedColor::Red,
         );
 
-        PlayerSpawnChangeEventData {
+        let cancelled = PlayerSpawnChangeEvent {
             cancelled: true,
-            ..event
-        }
+            ..data
+        };
+        let _ = event.set(cancelled);
     }
 }

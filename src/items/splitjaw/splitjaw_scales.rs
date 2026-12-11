@@ -1,6 +1,5 @@
 //! The Splitjaw Scales.
 
-use pumpkin_plugin_api::item::Item;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
@@ -23,11 +22,11 @@ impl SplitjawScales {
     ///
     /// Nothing calls this yet — the drop table lists it but the host cannot be told to deliver
     /// it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
-    #[must_use]
-    pub(crate) fn stack() -> ItemStack {
-        ItemBuilder::of(93, Item::PhantomMembrane)
+    pub(crate) async fn stack() -> ItemStack {
+        ItemBuilder::of(93, "phantom_membrane")
             .name(TextComponent::text("Splitjaw Scales").color_rgb(rgb(0x9A, 0x1C, 0xAD)))
             .lore(vec![TextComponent::text("Splitjaw Scales of a Splitjaw.")])
             .build()
+            .await
     }
 }

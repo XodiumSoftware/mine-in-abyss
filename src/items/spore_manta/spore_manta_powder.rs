@@ -1,6 +1,5 @@
 //! The Spore Manta Powder.
 
-use pumpkin_plugin_api::item::Item;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
@@ -23,13 +22,13 @@ impl SporeMantaPowder {
     ///
     /// Nothing calls this yet — the drop table lists it but the host cannot be told to deliver
     /// it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
-    #[must_use]
-    pub(crate) fn stack() -> ItemStack {
-        ItemBuilder::of(96, Item::Gunpowder)
+    pub(crate) async fn stack() -> ItemStack {
+        ItemBuilder::of(96, "gunpowder")
             .name(TextComponent::text("Spore Manta Powder").color_rgb(rgb(0x6C, 0x19, 0xBF)))
             .lore(vec![TextComponent::text(
                 "Spore Manta Powder of a Spore Manta.",
             )])
             .build()
+            .await
     }
 }

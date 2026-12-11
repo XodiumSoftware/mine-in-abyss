@@ -4,6 +4,9 @@ use pumpkin_plugin_api::Context;
 use pumpkin_plugin_api::events::EventPriority;
 
 /// An event handler that registers itself with the host.
+///
+/// Registration is infallible under the current API: [`Context::register_event_handler`] hands
+/// back a handler id directly, so there is no failure to report and no panicking helper.
 pub(crate) trait Event {
     /// The priority the host calls this handler at.
     const PRIORITY: EventPriority = EventPriority::Normal;
@@ -16,18 +19,7 @@ pub(crate) trait Event {
 
     /// Registers this handler for the event named in its body.
     ///
-    /// # Panics
-    ///
-    /// Panics if the host refuses, which is a wiring bug: a silently unregistered handler
-    /// would mean a feature that does nothing at all.
-    fn register(context: &Context);
-
-    /// Panics because registering `handler`'s event failed.
-    ///
-    /// # Panics
-    ///
-    /// Always.
-    fn fail(handler: &'static str) -> ! {
-        panic!("failed to register the {handler} event handler");
-    }
+    /// It is `async` only because registering a command is; registering an event handler
+    /// itself hands back a handler id synchronously.
+    async fn register(context: &Context);
 }

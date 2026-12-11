@@ -31,9 +31,7 @@
 //! is no layer to move to. Below `Seventh` the carry is dropped instead, so the fall is
 //! handed to vanilla's void damage.
 
-use pumpkin_plugin_api::events::EventHandler;
-use pumpkin_plugin_api::events::player::player_move::PlayerMoveEvent;
-use pumpkin_plugin_api::events_wit::PlayerMoveEventData;
+use pumpkin_plugin_api::events::{EventHandler, EventRef, PlayerMoveEvent};
 use pumpkin_plugin_api::{Context, Player, Server};
 
 use crate::events::event::Event;
@@ -48,68 +46,71 @@ use crate::utils::{
 pub(crate) struct LayerLeave;
 
 impl Event for LayerLeave {
-    fn register(context: &Context) {
-        context
-            .register_event_handler::<PlayerMoveEvent, _>(
-                LayerLeave,
-                Self::PRIORITY,
-                Self::BLOCKING,
-            )
-            .unwrap_or_else(|_| Self::fail("LayerLeave"));
+    async fn register(context: &Context) {
+        context.register_event_handler::<PlayerMoveEvent, _>(
+            LayerLeave,
+            Self::PRIORITY,
+            Self::BLOCKING,
+        );
     }
 }
 
 impl EventHandler<PlayerMoveEvent> for LayerLeave {
-    fn handle(&self, server: Server, event: PlayerMoveEventData) -> PlayerMoveEventData {
-        if ignores_transitions(&event.player) {
-            return event;
-        }
-
-        let Some(layer) = layer_of(&event.player) else {
-            return event;
+    async fn handle(&self, server: Server, event: EventRef<'_, PlayerMoveEvent>) {
+        let Ok(data) = event.get() else {
+            return;
         };
 
-        if arrived_by_teleport(&event.player, event.to_position.1) {
-            return event;
+        if ignores_transitions(&data.player) {
+            return;
         }
 
-        let direction = match event.to_position.1 {
+        let Some(layer) = layer_of(&data.player) else {
+            return;
+        };
+
+        if arrived_by_teleport(&data.player, data.to_position.1) {
+            return;
+        }
+
+        let direction = match data.to_position.1 {
             y if y < Layer::MIN_Y => Direction::Down,
             y if y > Layer::MAX_Y => Direction::Up,
-            _ => return event,
+            _ => return,
         };
 
-        if !begin_transition(&event.player) {
-            return event;
+        if !begin_transition(&data.player) {
+            return;
         }
 
         let moved = match direction {
             Direction::Down => {
                 if let Some(layer) = layer.next() {
-                    down(&server, &event.player, layer)
+                    down(&server, &data.player, layer).await
                 } else {
-                    clear_fall(&event.player);
+                    clear_fall(&data.player);
                     false
                 }
             }
             Direction::Up => {
                 if let Some(layer) = layer.prev() {
-                    up(&server, &event.player, layer)
+                    up(&server, &data.player, layer).await
                 } else {
-                    clear_fall(&event.player);
+                    clear_fall(&data.player);
                     false
                 }
             }
         };
 
         if !moved {
-            return event;
+            return;
         }
 
-        PlayerMoveEventData {
+        let cancelled = PlayerMoveEvent {
             cancelled: true,
-            ..event
-        }
+            ..data
+        };
+        let _ = event.set(cancelled);
     }
 }
 
@@ -125,22 +126,24 @@ enum Direction {
 /// Sends a player up to `layer`, keeping their X and Z position.
 ///
 /// Returns `false` if the destination world is unavailable, leaving the event untouched.
-fn up(server: &Server, player: &Player, layer: Layer) -> bool {
+async fn up(server: &Server, player: &Player, layer: Layer) -> bool {
     let Some(world) = world_for(server, layer, "it cannot be entered") else {
         return false;
     };
 
-    super::curse::apply(player, layer);
+    super::curse::apply(player, layer).await;
 
     let (x, _, z) = player.get_position();
-    player.teleport((x, Layer::exit_y(), z), None, None, world);
+    player
+        .teleport((x, Layer::exit_y(), z), None, None, world)
+        .await;
     true
 }
 
 /// Sends a player down to `layer`, keeping their X and Z position.
 ///
 /// Returns `false` if the destination world is unavailable, leaving the event untouched.
-fn down(server: &Server, player: &Player, layer: Layer) -> bool {
+async fn down(server: &Server, player: &Player, layer: Layer) -> bool {
     let Some(world) = world_for(server, layer, "it cannot be entered") else {
         return false;
     };
@@ -148,7 +151,9 @@ fn down(server: &Server, player: &Player, layer: Layer) -> bool {
     let fallen_before_world_change = player.as_entity().get_fall_distance();
 
     let (x, _, z) = player.get_position();
-    player.teleport((x, Layer::entry_y(), z), None, None, world);
+    player
+        .teleport((x, Layer::entry_y(), z), None, None, world)
+        .await;
 
     carry_fall(player, fallen_before_world_change, layer);
     true

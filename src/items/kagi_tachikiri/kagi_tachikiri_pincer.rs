@@ -1,6 +1,5 @@
 //! The Kagi Tachikiri Pincer.
 
-use pumpkin_plugin_api::item::Item;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
@@ -23,13 +22,13 @@ impl KagiTachikiriPincer {
     ///
     /// Nothing calls this yet — the drop table lists it but the host cannot be told to deliver
     /// it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
-    #[must_use]
-    pub(crate) fn stack() -> ItemStack {
-        ItemBuilder::of(48, Item::TurtleScute)
+    pub(crate) async fn stack() -> ItemStack {
+        ItemBuilder::of(48, "turtle_scute")
             .name(TextComponent::text("Kagi Tachikiri Pincer").color_rgb(rgb(0x54, 0x68, 0xA8)))
             .lore(vec![TextComponent::text(
                 "Kagi Tachikiri Pincer of a Kagi Tachikiri.",
             )])
             .build()
+            .await
     }
 }

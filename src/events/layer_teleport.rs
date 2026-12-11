@@ -6,9 +6,7 @@
 //! landed; [`LayerLeave`](super::layer_leave) decides whether that landing point counts as
 //! an ascent. The fall carry is dropped here because the drop it described is over.
 
-use pumpkin_plugin_api::events::EventHandler;
-use pumpkin_plugin_api::events::player::player_teleport::PlayerTeleportEvent;
-use pumpkin_plugin_api::events_wit::PlayerTeleportEventData;
+use pumpkin_plugin_api::events::{EventHandler, EventRef, PlayerTeleportEvent};
 use pumpkin_plugin_api::{Context, Server};
 
 use crate::events::event::Event;
@@ -19,21 +17,22 @@ use crate::utils::{clear_fall, note_teleport};
 pub(crate) struct LayerTeleport;
 
 impl Event for LayerTeleport {
-    fn register(context: &Context) {
-        context
-            .register_event_handler::<PlayerTeleportEvent, _>(
-                LayerTeleport,
-                Self::PRIORITY,
-                Self::BLOCKING,
-            )
-            .unwrap_or_else(|_| Self::fail("LayerTeleport"));
+    async fn register(context: &Context) {
+        context.register_event_handler::<PlayerTeleportEvent, _>(
+            LayerTeleport,
+            Self::PRIORITY,
+            Self::BLOCKING,
+        );
     }
 }
 
 impl EventHandler<PlayerTeleportEvent> for LayerTeleport {
-    fn handle(&self, _server: Server, event: PlayerTeleportEventData) -> PlayerTeleportEventData {
-        note_teleport(&event.player, event.to_position.1);
-        clear_fall(&event.player);
-        event
+    async fn handle(&self, _server: Server, event: EventRef<'_, PlayerTeleportEvent>) {
+        let Ok(data) = event.get() else {
+            return;
+        };
+
+        note_teleport(&data.player, data.to_position.1);
+        clear_fall(&data.player);
     }
 }

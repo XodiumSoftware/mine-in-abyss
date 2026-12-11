@@ -1,6 +1,5 @@
 //! The Himushi Core.
 
-use pumpkin_plugin_api::item::Item;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
@@ -23,11 +22,11 @@ impl HimushiCore {
     ///
     /// Nothing calls this yet — the drop table lists it but the host cannot be told to deliver
     /// it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
-    #[must_use]
-    pub(crate) fn stack() -> ItemStack {
-        ItemBuilder::of(39, Item::String)
+    pub(crate) async fn stack() -> ItemStack {
+        ItemBuilder::of(39, "string")
             .name(TextComponent::text("Himushi Core").color_rgb(rgb(0xB2, 0x22, 0x22)))
             .lore(vec![TextComponent::text("Himushi Core of a Himushi.")])
             .build()
+            .await
     }
 }

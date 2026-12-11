@@ -1,6 +1,5 @@
 //! Orth's currency.
 
-use pumpkin_plugin_api::item::Item;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
@@ -23,13 +22,13 @@ impl Orthcoin {
     ///
     /// Nothing calls this yet — there is no real source of items, so `mod items` carries
     /// `#[expect(dead_code)]` — but the path is complete the moment something does.
-    #[must_use]
-    pub(crate) fn stack() -> ItemStack {
-        ItemBuilder::of(1, Item::GoldNugget)
+    pub(crate) async fn stack() -> ItemStack {
+        ItemBuilder::of(1, "gold_nugget")
             .name(TextComponent::text("Orthcoin").color_rgb(rgb(0xF0, 0xC4, 0x38)))
             .lore(vec![TextComponent::text(
                 "Currency of Orth, the City on the Edge.",
             )])
             .build()
+            .await
     }
 }

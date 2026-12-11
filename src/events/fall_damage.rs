@@ -22,9 +22,7 @@
 //! per-world damage stays in place as the baseline. The comment on
 //! [`resume_fall`](crate::utils::resume_fall) records what closing that gap would cost.
 
-use pumpkin_plugin_api::events::EventHandler;
-use pumpkin_plugin_api::events::player::player_move::PlayerMoveEvent;
-use pumpkin_plugin_api::events_wit::PlayerMoveEventData;
+use pumpkin_plugin_api::events::{EventHandler, EventRef, PlayerMoveEvent};
 use pumpkin_plugin_api::{Context, Server};
 
 use crate::events::event::Event;
@@ -35,31 +33,35 @@ use crate::utils::{ignores_transitions, layer_of, resume_fall};
 pub(crate) struct FallDamage;
 
 impl Event for FallDamage {
-    fn register(context: &Context) {
-        context
-            .register_event_handler::<PlayerMoveEvent, _>(
-                FallDamage,
-                Self::PRIORITY,
-                Self::BLOCKING,
-            )
-            .unwrap_or_else(|_| Self::fail("FallDamage"));
+    async fn register(context: &Context) {
+        context.register_event_handler::<PlayerMoveEvent, _>(
+            FallDamage,
+            Self::PRIORITY,
+            Self::BLOCKING,
+        );
     }
 }
 
 impl EventHandler<PlayerMoveEvent> for FallDamage {
-    fn handle(&self, _server: Server, event: PlayerMoveEventData) -> PlayerMoveEventData {
-        if ignores_transitions(&event.player) {
-            return event;
-        }
-
-        let Some(layer) = layer_of(&event.player) else {
-            return event;
+    #[expect(
+        clippy::unused_async_trait_impl,
+        reason = "EventHandler::handle is async by the trait; this body only reads sync state"
+    )]
+    async fn handle(&self, _server: Server, event: EventRef<'_, PlayerMoveEvent>) {
+        let Ok(data) = event.get() else {
+            return;
         };
 
-        if let Some(fallen) = resume_fall(&event.player, layer, event.to_position.1) {
-            event.player.as_entity().set_fall_distance(fallen);
+        if ignores_transitions(&data.player) {
+            return;
         }
 
-        event
+        let Some(layer) = layer_of(&data.player) else {
+            return;
+        };
+
+        if let Some(fallen) = resume_fall(&data.player, layer, data.to_position.1) {
+            data.player.as_entity().set_fall_distance(fallen);
+        }
     }
 }

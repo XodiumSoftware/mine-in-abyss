@@ -6,9 +6,8 @@ use pumpkin_plugin_api::VillagerProfession;
 use pumpkin_plugin_api::World;
 use pumpkin_plugin_api::mobs::EntityCastExt;
 use pumpkin_plugin_api::text::TextComponent;
-use pumpkin_plugin_api::world::Entity;
 
-use crate::entities::entity_builder::EntityBuilder;
+use crate::entities::entity_builder::{EntityBuilder, SpawnFuture};
 use crate::utils::rgb;
 
 /// Bob, Handyman.
@@ -17,14 +16,19 @@ pub(crate) struct Bob;
 
 impl Bob {
     /// Spawns Bob, Handyman in `world` at `position`.
-    pub(crate) fn entity(world: &World, position: (f64, f64, f64)) -> Entity {
-        EntityBuilder::of(82, EntityType::Villager)
-            .name(TextComponent::text("Bob, Handyman").color_rgb(rgb(0xFF, 0x8C, 0x00)))
-            .apply(|entity| {
-                if let Some(villager) = entity.cast::<Villager>() {
-                    villager.set_profession(VillagerProfession::Toolsmith);
-                }
-            })
-            .build(world, position)
+    pub(crate) fn entity(world: &World, position: (f64, f64, f64)) -> SpawnFuture<'_> {
+        Box::pin(async move {
+            EntityBuilder::of(82, EntityType::Villager)
+                .name(TextComponent::text("Bob, Handyman").color_rgb(rgb(0xFF, 0x8C, 0x00)))
+                .apply(|entity| {
+                    Box::pin(async move {
+                        if let Some(villager) = entity.cast::<Villager>() {
+                            villager.set_profession(VillagerProfession::Toolsmith);
+                        }
+                    })
+                })
+                .build(world, position)
+                .await
+        })
     }
 }

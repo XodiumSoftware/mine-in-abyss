@@ -13,8 +13,8 @@
 //! follows too. A world's **age** is a separate counter with no setter in the API, so it
 //! cannot be shared — nothing in vanilla depends on the two agreeing.
 
-use pumpkin_plugin_api::scheduler::SchedulerExt;
-use pumpkin_plugin_api::{Context, Server};
+use pumpkin_plugin_api::Server;
+use pumpkin_plugin_api::scheduler::schedule_repeating_task;
 
 use crate::LAYERS;
 use crate::layer::Layer;
@@ -29,10 +29,12 @@ const SYNC_PERIOD: u64 = 20 * 60;
 
 /// Starts the repeating task that keeps the layer clocks together.
 ///
-/// Scheduled through `context` because `Server` is a non-cloneable resource and cannot be
-/// captured by the task closure.
-pub(crate) fn schedule(context: &Context) -> u32 {
-    context.schedule_repeating_task(1, SYNC_PERIOD, |server| sync_times(&server))
+/// Scheduled through the free scheduler function because `Server` is a non-cloneable resource
+/// and is handed to the closure rather than captured.
+pub(crate) fn schedule() -> u32 {
+    schedule_repeating_task(1, SYNC_PERIOD, |server| async move {
+        sync_times(&server);
+    })
 }
 
 /// Copies the source layer's clock to every other layer world.

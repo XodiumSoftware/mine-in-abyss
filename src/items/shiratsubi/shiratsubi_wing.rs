@@ -1,6 +1,5 @@
 //! The Shiratsubi Wing.
 
-use pumpkin_plugin_api::item::Item;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
@@ -23,13 +22,13 @@ impl ShiratsubiWing {
     ///
     /// Nothing calls this yet — the drop table lists it but the host cannot be told to deliver
     /// it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
-    #[must_use]
-    pub(crate) fn stack() -> ItemStack {
-        ItemBuilder::of(81, Item::PhantomMembrane)
+    pub(crate) async fn stack() -> ItemStack {
+        ItemBuilder::of(81, "phantom_membrane")
             .name(TextComponent::text("Shiratsubi Wing").color_rgb(rgb(0x9C, 0x0F, 0x2C)))
             .lore(vec![TextComponent::text(
                 "Shiratsubi Wing of a Shiratsubi.",
             )])
             .build()
+            .await
     }
 }

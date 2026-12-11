@@ -1,6 +1,5 @@
 //! The Fuwagi Meat Raw.
 
-use pumpkin_plugin_api::item::Item;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
@@ -23,11 +22,11 @@ impl FuwagiMeatRaw {
     ///
     /// Nothing calls this yet — the drop table lists it but the host cannot be told to deliver
     /// it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
-    #[must_use]
-    pub(crate) fn stack() -> ItemStack {
-        ItemBuilder::of(27, Item::Beef)
+    pub(crate) async fn stack() -> ItemStack {
+        ItemBuilder::of(27, "beef")
             .name(TextComponent::text("Fuwagi Meat Raw").color_rgb(rgb(0xE0, 0xE0, 0xE0)))
             .lore(vec![TextComponent::text("Raw meat of a Fuwagi.")])
             .build()
+            .await
     }
 }

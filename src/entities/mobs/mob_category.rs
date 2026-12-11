@@ -70,10 +70,12 @@ impl MobCategory {
     /// `creeper_ignite` are specific to the vanilla types that read them, and the base type
     /// already brings its own attack. What is added is the awareness the cleared set took
     /// away, so it still notices and closes on a player.
-    pub(crate) fn apply_ai(self, entity: &Entity) {
+    ///
+    /// This is `async` only because clearing the vanilla goals is.
+    pub(crate) async fn apply_ai(self, entity: &Entity) {
         let Some(mob) = entity.as_mob() else { return };
 
-        mob.clear_ai_goals();
+        mob.clear_ai_goals().await;
         mob.add_ai_goal(1, BuiltinAiGoal::WanderAround(0.6));
         mob.add_ai_goal(3, BuiltinAiGoal::LookAtPlayer(8.0));
         mob.add_ai_goal(4, BuiltinAiGoal::LookAround);

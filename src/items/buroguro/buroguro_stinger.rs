@@ -1,6 +1,5 @@
 //! The Buroguro Stinger.
 
-use pumpkin_plugin_api::item::Item;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
@@ -23,11 +22,11 @@ impl BuroguroStinger {
     ///
     /// Nothing calls this yet — the drop table lists it but the host cannot be told to deliver
     /// it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
-    #[must_use]
-    pub(crate) fn stack() -> ItemStack {
-        ItemBuilder::of(10, Item::Honeycomb)
+    pub(crate) async fn stack() -> ItemStack {
+        ItemBuilder::of(10, "honeycomb")
             .name(TextComponent::text("Buroguro Stinger").color_rgb(rgb(0xA3, 0xF7, 0xA2)))
             .lore(vec![TextComponent::text("Buroguro Stinger of a Buroguro.")])
             .build()
+            .await
     }
 }

@@ -53,13 +53,15 @@ impl Worlds {
     /// folder that was saved with different rules.
     ///
     /// Returns the number of worlds that are available after the call.
-    pub fn setup(context: &Context, layers: &[Layer]) -> usize {
+    pub async fn setup(context: &Context, layers: &[Layer]) -> usize {
         let server = context.get_server();
         let generator = GeneratorManager::register(Void);
 
         for layer in layers {
             let name = layer.world();
-            let world = server.create_world(&name, Dimension::Overworld);
+            let world = server
+                .create_world(name.clone(), Dimension::Overworld)
+                .await;
 
             if server.has_world(&name) {
                 world.set_chunk_generator(generator);
@@ -69,7 +71,7 @@ impl Worlds {
                 }
 
                 info!("World '{name}' ready for {}", layer.name());
-                READY.with(|r| r.borrow_mut().insert(name.clone()));
+                READY.with(|r| r.borrow_mut().insert(name));
             } else {
                 warn!("World '{name}' was not created for {}", layer.name());
             }

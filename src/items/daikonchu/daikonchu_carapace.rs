@@ -1,6 +1,5 @@
 //! The Daikonchu Carapace.
 
-use pumpkin_plugin_api::item::Item;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
@@ -23,13 +22,13 @@ impl DaikonchuCarapace {
     ///
     /// Nothing calls this yet — the drop table lists it but the host cannot be told to deliver
     /// it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
-    #[must_use]
-    pub(crate) fn stack() -> ItemStack {
-        ItemBuilder::of(19, Item::TurtleScute)
+    pub(crate) async fn stack() -> ItemStack {
+        ItemBuilder::of(19, "turtle_scute")
             .name(TextComponent::text("Daikonchu Carapace").color_rgb(rgb(0xC2, 0x6D, 0x23)))
             .lore(vec![TextComponent::text(
                 "Daikonchu Carapace of a Daikonchu.",
             )])
             .build()
+            .await
     }
 }

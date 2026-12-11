@@ -6,9 +6,7 @@
 //! single answer to what lives where; a layer with no eligible kind stays empty. Only natural
 //! spawn reasons count, so a spawner, breeding, a spawn egg or a command is left alone.
 
-use pumpkin_plugin_api::events::EventHandler;
-use pumpkin_plugin_api::events::entity::creature_spawn::CreatureSpawnEvent;
-use pumpkin_plugin_api::events_wit::CreatureSpawnEventData;
+use pumpkin_plugin_api::events::{CreatureSpawnEvent, EventHandler, EventRef};
 use pumpkin_plugin_api::{Context, Server};
 
 use crate::entities::mobs::mob_kind::MobKind;
@@ -19,37 +17,40 @@ use crate::events::event::Event;
 pub(crate) struct CreatureSpawn;
 
 impl Event for CreatureSpawn {
-    fn register(context: &Context) {
-        context
-            .register_event_handler::<CreatureSpawnEvent, _>(
-                CreatureSpawn,
-                Self::PRIORITY,
-                Self::BLOCKING,
-            )
-            .unwrap_or_else(|_| Self::fail("CreatureSpawn"));
+    async fn register(context: &Context) {
+        context.register_event_handler::<CreatureSpawnEvent, _>(
+            CreatureSpawn,
+            Self::PRIORITY,
+            Self::BLOCKING,
+        );
     }
 }
 
 impl EventHandler<CreatureSpawnEvent> for CreatureSpawn {
-    fn handle(&self, _server: Server, event: CreatureSpawnEventData) -> CreatureSpawnEventData {
-        if !is_natural(&event.spawn_reason) {
-            note_reason(&event.spawn_reason);
-            return event;
-        }
-
-        let Some(layer) = crate::layer_for_world(&event.target_world.get_name()) else {
-            return event;
+    async fn handle(&self, _server: Server, event: EventRef<'_, CreatureSpawnEvent>) {
+        let Ok(data) = event.get() else {
+            return;
         };
 
-        if let Some(kind) = choose(layer, &event.position) {
-            let (x, y, z) = event.position;
-            (kind.spawn)(&event.target_world, (x, y, z));
+        if !is_natural(&data.spawn_reason) {
+            note_reason(&data.spawn_reason);
+            return;
         }
 
-        CreatureSpawnEventData {
-            cancelled: true,
-            ..event
+        let Some(layer) = crate::layer_for_world(&data.target_world.get_name()) else {
+            return;
+        };
+
+        if let Some(kind) = choose(layer, &data.position) {
+            let (x, y, z) = data.position;
+            (kind.spawn)(&data.target_world, (x, y, z)).await;
         }
+
+        let cancelled = CreatureSpawnEvent {
+            cancelled: true,
+            ..data
+        };
+        let _ = event.set(cancelled);
     }
 }
 

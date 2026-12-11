@@ -1,14 +1,15 @@
 //! The chunk generator used by every layer world.
 //!
 //! A layer world is empty: the Abyss is built from authored maps, so a fresh world must not
-//! arrive with terrain of its own. Leaving the surface and feature phases at their no-op
-//! defaults keeps grass, ores, trees and structures out; the noise phase fills each chunk with
+//! arrive with terrain of its own. Leaving the surface and feature phases at their default
+//! no-ops keeps grass, ores, trees and structures out; the noise phase fills each chunk with
 //! air explicitly, because the buffer a phase receives is reused state and would otherwise
 //! keep whatever it held.
 
-use pumpkin_plugin_api::wit::pumpkin::plugin::biomes::Biome;
+use pumpkin_plugin_api::ChunkBuffer;
+use pumpkin_plugin_api::host::biomes::Biome;
 use pumpkin_plugin_api::wit::pumpkin::plugin::world::Block;
-use pumpkin_plugin_api::worldgen::{ChunkBuffer, ChunkGenerator};
+use pumpkin_plugin_api::worldgen::ChunkGenerator;
 use tracing::warn;
 
 /// Generates empty chunks, one air block at a time.
@@ -23,11 +24,15 @@ pub(crate) struct Void;
 const EMPTY_BIOME: Biome = Biome::TheVoid;
 
 impl ChunkGenerator for Void {
-    fn generate_biomes(&self, chunk: &mut ChunkBuffer) {
+    async fn generate_biomes(&self, chunk: ChunkBuffer) {
         chunk.fill_biome(EMPTY_BIOME);
     }
 
-    fn generate_noise(&self, chunk: &mut ChunkBuffer) {
+    #[expect(
+        clippy::unused_async_trait_impl,
+        reason = "ChunkGenerator phases are async by the trait; this one only fills blocks"
+    )]
+    async fn generate_noise(&self, chunk: ChunkBuffer) {
         let Some(air) = empty_state_id() else {
             return;
         };

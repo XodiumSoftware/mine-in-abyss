@@ -1,6 +1,5 @@
 //! The Furnace Head, sold at the counter of Headmaster.
 
-use pumpkin_plugin_api::item::Item;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
@@ -23,13 +22,13 @@ impl FurnaceHead {
     ///
     /// Nothing calls this yet — no trade can be delivered, so `mod items` carries
     /// `#[expect(dead_code)]` for the whole tree.
-    #[must_use]
-    pub(crate) fn stack() -> ItemStack {
-        ItemBuilder::of(119, Item::CarvedPumpkin)
+    pub(crate) async fn stack() -> ItemStack {
+        ItemBuilder::of(119, "carved_pumpkin")
             .name(TextComponent::text("Furnace Head").color_rgb(rgb(0xC0, 0x39, 0x2B)))
             .lore(vec![TextComponent::text(
                 "A carved furnace shell worn over the head.",
             )])
             .build()
+            .await
     }
 }

@@ -7,6 +7,9 @@
 - **Purpose:** Recreates *Made in Abyss*. Each layer is a separate Minecraft world.
 - **Worlds:** every layer is a **hand-built map** — authored world data, not generated
   terrain. Never write code that resets, regenerates or overwrites layer world data.
+- **API:** the `pumpkin-plugin-api` is **async**. `Plugin::on_load`/`on_unload`, event
+  handlers, command handlers, entity spawning and item building are all `async`; a `spawn` or
+  item `stack` returns a future the caller `.await`s.
 
 ## Documentation Rule — read this first
 
@@ -49,12 +52,15 @@ The repo pins `wasm32-wasip3`. If that target is not installed, run raw `cargo` 
 
 ## Registration
 
-`on_load` runs, in order: `layers`, `mobs`, `events`, `commands`, `worlds`. Each iterates a
-single array and logs its length, so a logged count cannot drift from what was registered.
+`on_load` is `async` and runs, in order: `layers`, `mobs`, `events`, `commands`, `worlds`.
+`events` and `commands` are async too: the host's `register` calls are awaited, so each is
+listed inline and the logged count comes from a const name list (`EVENTS`, `COMMANDS`) beside
+the calls rather than from an iterated array.
 
-- **Events** — add the file, its submodule in `lib.rs`, its `impl Event`, and one entry in
-  `MineInAbyss::events`.
-- **Commands** — same shape with `impl Command` and `MineInAbyss::commands`.
+- **Events** — add the file, its submodule in `lib.rs`, its `impl Event` (an `async fn
+  register`), one `Name::register(context).await` line in `MineInAbyss::events`, and its name
+  in `EVENTS`.
+- **Commands** — same shape with `impl Command` and `MineInAbyss::commands`, plus `COMMANDS`.
 - **Layers** — a `Layer` variant, its arms in `name`/`color`/`ALL`. `LAYERS` is `Layer::ALL`.
 
 ## Invariants worth knowing
@@ -88,10 +94,12 @@ and `LayerRespawn` must supply the world itself.
 
 **Creative, spectator and dead players are skipped** by every transition handler.
 
-**Custom entities are vanilla entities wearing an identity.** Entity types and `Item` are
-closed enums, so nothing can be registered. The identity is a signed byte in the entity's or
-stack's own persistent data under `PLUGIN_ID`. A kind is a **plain constructor**, not a trait
-impl — `EntityBuilder::of(id, base).name(..).apply(..).build(world, pos)`.
+**Custom entities are vanilla entities wearing an identity.** `EntityType` is a closed enum, so
+nothing can be registered; an item has **no type enum at all** — a stack is built from a plain
+registry key such as `"gold_nugget"`. The identity is a signed byte in the entity's or stack's
+own persistent data under `PLUGIN_ID`. A kind is a **plain constructor**, not a trait impl —
+`EntityBuilder::of(id, base).name(..).apply(..).build(world, pos).await`. Spawning and item
+building are `async`: a `spawn`/`stack` returns a future the caller awaits.
 
 - The byte space is shared between mobs, traders and items. **Ids are permanent once shipped**;
   a new kind takes the next free number.
@@ -106,7 +114,8 @@ list no kinds, so they contain no mobs at all. Entities cannot change layers, so
 and dies where it spawned.
 
 - Goals come from `BuiltinAiGoal` via `entity.as_mob()`. A vanilla base type arrives with its
-  own goals, so a kind that must not attack has to `clear_ai_goals()` first.
+  own goals, so a kind that must not attack has to `clear_ai_goals()` first — it is `async`,
+  so `apply_ai` is too.
 - **Custom goals are unreachable**: the API declares `ai::AiGoal` and the host exports
   `handle-ai-goal-*`, but the registry behind `add_custom_ai_goal` is `pub(crate)`. Use
   built-ins until upstream exposes a register call.

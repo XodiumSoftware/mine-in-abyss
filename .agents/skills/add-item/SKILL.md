@@ -5,7 +5,8 @@ description: Adds a custom item to mine-in-abyss by writing an inherent construc
 
 # Add an Item
 
-A custom item **is a vanilla item wearing an identity**. `Item` is a closed enum with no
+A custom item **is a vanilla item wearing an identity**. The API has **no `Item` enum** — a
+stack is created from a plain registry key such as `"gold_nugget"` — and there is no
 registration call anywhere in the plugin WIT, so there is no way to add a new item type.
 What makes a stack "custom" is a `u8` marker in its own persistent data, written by
 `ItemBuilder::build` in [`item_builder.rs`](../../../src/items/item_builder.rs) and read by
@@ -30,7 +31,7 @@ An earlier version of this project had an `AbyssRelic` on an emerald. It was **r
 | Value     | Rule                                                                                                                                                                                                                                                                        |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | the id    | The **next free number**, passed inline to `ItemBuilder::of`, and never a used one again. Check the catalogue table in `AGENTS.md`.                                                                                                                                         |
-| the stack | Built in the kind's `stack()` with `ItemBuilder::of(id, base)` — the count starts at one. The name and lore go on the chain: `TextComponent::text(..).color_rgb(rgb(..))` — exact RGB, not a `NamedColor`. A kind that really is a bundle sets `set_count` through `.apply( | stack | ..)`. |
+| the stack | Built in the kind's `stack()` with `ItemBuilder::of(id, base)` — `base` is a plain registry key such as `"gold_nugget"` (the API qualifies it to `minecraft:`), and the count starts at one. The name and lore go on the chain: `TextComponent::text(..).color_rgb(rgb(..))` — exact RGB, not a `NamedColor`. |
 
 There is **no trait and no `id()`, `name()` or `base()` hook**. A kind is a plain constructor
 that describes itself in one chain, so the base item, its number, name and lore are all written
@@ -49,7 +50,6 @@ silently writes nothing above `127`, which would leave an item no handler can re
    Abyss** and a `///` on the struct:
 
     ```rust
-    use pumpkin_plugin_api::item::Item;
     use pumpkin_plugin_api::text::TextComponent;
     use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
@@ -58,17 +58,17 @@ silently writes nothing above `127`, which would leave an item no handler can re
 
     /// A coin of Orth, built on a gold nugget.
     #[derive(Debug, Default, Clone, Copy)]
-    pub struct Orthcoin;
+    pub(crate) struct Orthcoin;
 
     impl Orthcoin {
-        #[must_use]
-        pub fn stack() -> ItemStack {
-            ItemBuilder::of(2, Item::GoldNugget)
+        pub(crate) async fn stack() -> ItemStack {
+            ItemBuilder::of(2, "gold_nugget")
                 .name(TextComponent::text("Orthcoin").color_rgb(rgb(0xF0, 0xC4, 0x38)))
                 .lore(vec![
                     TextComponent::text("Currency of Orth, the City on the Edge."),
                 ])
                 .build()
+                .await
         }
     }
     ```
@@ -81,14 +81,16 @@ silently writes nothing above `127`, which would leave an item no handler can re
 
 ## What `stack()` can do
 
-`stack()` returns a finished stack, the name and base item included. `ItemBuilder` covers
-the common properties and `build()` ends the chain. Verify each call against
-`wit/item-stack.wit` in the API crate — not memory:
+`stack()` returns a finished stack, the name and base item included. It is `async` — the
+host's stack setters are host round trips — so a caller writes `Kind::stack().await`, and
+`catalogue::stack(..)` is `async` to match. `ItemBuilder` covers the common properties and
+`build()` ends the chain. Verify each call against `wit/item-stack.wit` in the API crate —
+not memory:
 
-- through `ItemBuilder`: `.name(..)`, `.lore(..)`, then `.build()`
-- through `.apply(|stack| ..)`: `add_custom_enchantment`, `add_attribute_modifier`, `set_count`,
-  and any other setter the builder has not grown yet — it hands you the live `&mut ItemStack`,
-  which is the escape hatch that replaces reaching past the builder
+- through `ItemBuilder`: `.name(..)`, `.lore(..)`, then `.build().await`
+- other setters (enchantments, attribute modifiers, count) are reached by awaiting them on
+the live `&ItemStack` directly — `ItemBuilder` no longer has an `apply` escape hatch, so a
+kind that needs one awaits the setter itself before building
 
 **Do not reach for `set_custom_data` for your own state.** It takes an `NbtTree`, which is an
 opaque handle with **no constructor**, so it cannot be built from Rust. Use the

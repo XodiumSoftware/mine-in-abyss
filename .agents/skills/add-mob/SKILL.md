@@ -55,12 +55,12 @@ changes must be **moved by hand** to keep the two agreeing.
 //! In the Abyss this is a docile wolf of the first and second layers: tougher than a plain
 //! wolf, so a player can tell it apart from the vanilla mob it is built on.
 
+use pumpkin_plugin_api::World;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::attributes::Attribute;
 use pumpkin_plugin_api::wit::pumpkin::plugin::entity_types::EntityType;
-use pumpkin_plugin_api::world::{Entity, World};
 
-use crate::entities::entity_builder::EntityBuilder;
+use crate::entities::entity_builder::{EntityBuilder, SpawnFuture};
 use crate::entities::mobs::mob_category::MobCategory;
 use crate::layer::Layer;
 use crate::utils::rgb;
@@ -77,23 +77,33 @@ impl Beniguma {
     pub(crate) const CATEGORY: MobCategory = MobCategory::Docile;
 
     /// Spawns this kind in `world` at `position`.
-    pub(crate) fn spawn(world: &World, position: (f64, f64, f64)) -> Entity {
-        EntityBuilder::of(1, EntityType::Wolf)
-            .name(TextComponent::text("Beniguma").color_rgb(rgb(0x82, 0x42, 0x43)))
-            .apply(|entity| {
-                if let Some(living) = entity.as_living() {
-                    living.set_attribute_base(Attribute::MaxHealth, 16.0);
-                    living.set_health(16.0);
-                }
-            })
-            .build(world, position)
+    pub(crate) fn spawn(world: &World, position: (f64, f64, f64)) -> SpawnFuture<'_> {
+        Box::pin(async move {
+            EntityBuilder::of(1, EntityType::Wolf)
+                .name(TextComponent::text("Beniguma").color_rgb(rgb(0x82, 0x42, 0x43)))
+                .apply(|entity| {
+                    Box::pin(async move {
+                        if let Some(living) = entity.as_living() {
+                            living.set_attribute_base(Attribute::MaxHealth, 16.0);
+                            living.set_health(16.0);
+                        }
+
+                        Beniguma::CATEGORY.apply_ai(entity).await;
+                    })
+                })
+                .build(world, position)
+                .await
+        })
     }
 }
 ```
 
 **A kind is a plain constructor, not a trait impl.** `EntityBuilder::of(id, base)` starts the
-chain, `.build()` spawns the entity and stamps the id. There is no `MobBuilder` trait and no
-`EntityBuilder` trait — do not reintroduce either.
+chain; `.build(world, position).await` spawns the entity and stamps the id. Spawning is
+`async` — `spawn_entity`, `set_byte` and `clear_ai_goals` are host round trips — so `spawn`
+returns a boxed future (`SpawnFuture<'_>`) via `Box::pin(async move { .. })`, and the `apply`
+closure is itself `Box::pin(async move { .. })` because it awaits `apply_ai`. There is no
+`MobBuilder` trait and no `EntityBuilder` trait — do not reintroduce either.
 
 ## Step 3 — Register it in two places
 
@@ -118,7 +128,9 @@ name up any more.
 
 ## What `apply` can do
 
-Everything the kind does to the spawned entity goes here — there is no fixed table.
+Everything the kind does to the spawned entity goes here — there is no fixed table. The
+closure is `async` (it is `Box::pin(async move { .. })`) because clearing the vanilla goals
+in `CATEGORY.apply_ai(entity).await` is a host round trip.
 
 - `set_attribute_base(Attribute::.., value)` — the **base** value, not the current one. The
   base is the template and the visible stat derives from it, so setting a base is idempotent

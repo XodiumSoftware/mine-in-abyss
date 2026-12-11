@@ -9,7 +9,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-pumpkin-plugin-api = "0.2.1"
+pumpkin-plugin-api = { git = "https://github.com/Pumpkin-MC/Pumpkin" }
 tracing = "0.1.44"
 strum = { version = "0.28.0", features = ["derive"] }
 

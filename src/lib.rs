@@ -760,3 +760,105 @@ pub mod entry {
 
     pumpkin_plugin_api::register_plugin!(MineInAbyss);
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mob_catalogue_is_not_empty() {
+        assert_eq!(
+            mob_kinds().len(),
+            65,
+            "the catalogue length is part of its type"
+        );
+    }
+
+    #[test]
+    fn mob_names_are_unique() {
+        let names: Vec<_> = mob_kinds().iter().map(|kind| kind.name).collect();
+        let mut unique = names.clone();
+        unique.sort_unstable();
+        unique.dedup();
+        assert_eq!(names.len(), unique.len(), "duplicate mob name in {names:?}");
+    }
+
+    #[test]
+    fn every_mob_names_at_least_one_layer() {
+        for kind in mob_kinds() {
+            assert!(
+                !kind.layers.is_empty(),
+                "{} spawns nowhere, so it can never appear",
+                kind.name
+            );
+        }
+    }
+
+    #[test]
+    fn every_mob_layer_is_a_real_layer() {
+        for kind in mob_kinds() {
+            for layer in kind.layers {
+                assert!(
+                    LAYERS.contains(layer),
+                    "{} lists {layer:?}, which is not in LAYERS",
+                    kind.name
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn layer_for_world_resolves_every_layer() {
+        for layer in LAYERS {
+            assert_eq!(layer_for_world(&layer.world()), Some(layer));
+        }
+    }
+
+    #[test]
+    fn layer_for_world_rejects_unknown_names() {
+        assert_eq!(layer_for_world("not_a_layer"), None);
+        assert_eq!(layer_for_world(""), None);
+    }
+
+    #[test]
+    fn trader_names_are_unique() {
+        let names = entities::villagers::catalogue::names();
+        let mut unique = names.clone();
+        unique.sort_unstable();
+        unique.dedup();
+        assert_eq!(
+            names.len(),
+            unique.len(),
+            "duplicate trader name in {names:?}"
+        );
+    }
+
+    #[test]
+    fn item_names_are_unique() {
+        let names = items::catalogue::names();
+        let mut unique = names.clone();
+        unique.sort_unstable();
+        unique.dedup();
+        assert_eq!(
+            names.len(),
+            unique.len(),
+            "duplicate item name in {names:?}"
+        );
+    }
+
+    #[test]
+    fn no_mob_shares_a_name_with_a_trader_or_item() {
+        let mobs: Vec<_> = mob_kinds()
+            .iter()
+            .map(|k| k.name.to_ascii_lowercase())
+            .collect();
+        let traders = entities::villagers::catalogue::names();
+        let items = items::catalogue::names();
+        for other in traders.iter().chain(&items) {
+            assert!(
+                !mobs.contains(&other.to_ascii_lowercase()),
+                "{other:?} is listed both as a mob and as a trader or item"
+            );
+        }
+    }
+}

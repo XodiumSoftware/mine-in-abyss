@@ -199,3 +199,108 @@ impl Layer {
         u8::try_from(self.index()).unwrap_or(u8::MAX)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn all_matches_enum_iter() {
+        let iterated: Vec<_> = Layer::iter().collect();
+        assert_eq!(iterated, Layer::ALL.to_vec());
+    }
+
+    #[test]
+    fn ids_are_lowercase_variant_names() {
+        assert_eq!(Layer::Orth.id(), "orth");
+        assert_eq!(Layer::First.id(), "first");
+        assert_eq!(Layer::Seventh.id(), "seventh");
+    }
+
+    #[test]
+    fn ids_are_unique() {
+        let ids: Vec<_> = Layer::iter().map(Layer::id).collect();
+        let mut unique = ids.clone();
+        unique.sort_unstable();
+        unique.dedup();
+        assert_eq!(ids.len(), unique.len(), "duplicate layer id in {ids:?}");
+    }
+
+    #[test]
+    fn worlds_are_unique_and_prefixed() {
+        let worlds: Vec<_> = Layer::iter().map(Layer::world).collect();
+        let mut unique = worlds.clone();
+        unique.sort();
+        unique.dedup();
+        assert_eq!(worlds.len(), unique.len(), "duplicate world in {worlds:?}");
+        assert!(worlds.iter().all(|w| w.starts_with(PLUGIN_ID)));
+    }
+
+    #[test]
+    fn index_and_number_follow_enum_order() {
+        for (index, layer) in Layer::iter().enumerate() {
+            assert_eq!(layer.index(), index);
+            assert_eq!(layer.number(), index + 1);
+        }
+    }
+
+    #[test]
+    fn next_and_prev_walk_the_ladder() {
+        assert_eq!(Layer::Orth.next(), Some(Layer::First));
+        assert_eq!(Layer::First.next(), Some(Layer::Second));
+        assert_eq!(Layer::Seventh.next(), None);
+
+        assert_eq!(Layer::Orth.prev(), None);
+        assert_eq!(Layer::First.prev(), Some(Layer::Orth));
+        assert_eq!(Layer::Seventh.prev(), Some(Layer::Sixth));
+    }
+
+    #[test]
+    fn prev_undoes_next() {
+        for layer in Layer::iter().skip(1) {
+            let above = layer.prev().expect("every layer but Orth has one above");
+            assert_eq!(above.next(), Some(layer));
+        }
+    }
+
+    #[test]
+    fn curse_is_the_depth_index() {
+        assert_eq!(Layer::Orth.curse(), 0);
+        assert_eq!(Layer::First.curse(), 1);
+        assert_eq!(Layer::Fifth.curse(), 5);
+        assert_eq!(Layer::Seventh.curse(), 7);
+    }
+
+    #[test]
+    fn entry_and_exit_y_sit_inside_the_world() {
+        assert!(Layer::entry_y() <= Layer::MAX_Y);
+        assert!(Layer::exit_y() >= Layer::MIN_Y);
+        assert!(
+            Layer::exit_y() < Layer::entry_y(),
+            "exit above entry would loop"
+        );
+    }
+
+    #[test]
+    fn from_id_accepts_spelling_number_and_case() {
+        assert_eq!(Layer::from_id("first"), Some(Layer::First));
+        assert_eq!(Layer::from_id("FIRST"), Some(Layer::First));
+        assert_eq!(Layer::from_id("1"), Some(Layer::Orth));
+        assert_eq!(Layer::from_id("8"), Some(Layer::Seventh));
+        assert_eq!(Layer::from_id("nowhere"), None);
+        assert_eq!(Layer::from_id(""), None);
+    }
+
+    #[test]
+    fn from_id_round_trips_every_layer() {
+        for layer in Layer::iter() {
+            assert_eq!(Layer::from_id(layer.id()), Some(layer));
+            assert_eq!(Layer::from_id(&layer.number().to_string()), Some(layer));
+        }
+    }
+
+    #[test]
+    fn default_is_the_surface() {
+        assert_eq!(Layer::default(), Layer::Orth);
+    }
+}

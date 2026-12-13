@@ -9,6 +9,12 @@ _default:
 lint:
     cargo clippy --all-targets --all-features -- -W clippy::pedantic -D warnings
 
+# The crate builds for wasm32-wasip3 by default, and those binaries import host
+# functions only Pumpkin provides, so they cannot run here. The tests cover pure
+# logic (layers, catalogues) and run on the host target instead.
+test:
+    cargo test --lib --target x86_64-unknown-linux-gnu
+
 fmt:
     cargo fmt --all
 

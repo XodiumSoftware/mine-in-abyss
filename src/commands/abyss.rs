@@ -181,7 +181,7 @@ async fn give(sender: &CommandSender, name: &str) -> i32 {
     let Some(stack) = catalogue::stack(name).await else {
         sender.send_error(TextComponent::text(&format!(
             "Unknown item '{name}'. Expected one of: {}.",
-            catalogue::NAMES.join(", "),
+            catalogue::names().join(", "),
         )));
         return 0;
     };

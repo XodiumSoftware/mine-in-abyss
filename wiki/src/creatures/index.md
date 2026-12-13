@@ -171,7 +171,7 @@
 </div>
 
 <div class="card recipe-card">
-<span class="card-title"><span class="category-icon" data-tooltip="Passive" tabindex="0"><img class="mc-icon" alt="Passive" src="../img/category/passive.png"></span><span class="title-name" style="--kind-color: #C0C0C0">Tesuchi</span><span class="title-hearts"><span class="layer-icon" data-tooltip="Depths of the Abyss" tabindex="0"><img class="mc-icon" alt="First" src="../img/layer/first.png"></span><img class="mc-icon" alt="Hearts" src="../img/item/heart.png">10</span></span>
+<span class="card-title"><span class="category-icon" data-tooltip="Passive" tabindex="0"><img class="mc-icon" alt="Passive" src="../img/category/passive.png"></span><span class="title-name" style="--kind-color: #C0C0C0">Tesuchi</span><span class="title-hearts"><span class="layer-icon" data-tooltip="The Forest of Temptation" tabindex="0"><img class="mc-icon" alt="Second" src="../img/layer/second.png"></span><img class="mc-icon" alt="Hearts" src="../img/item/heart.png">10</span></span>
 <span class="card-desc">A shelled wanderer of the Depths.</span>
 <hr class="card-sep">
 <details class="creature-drops-toggle">
@@ -186,7 +186,7 @@
 </div>
 
 <div class="card recipe-card">
-<span class="card-title"><span class="category-icon" data-tooltip="Docile" tabindex="0"><img class="mc-icon" alt="Docile" src="../img/category/docile.png"></span><span class="title-name" style="--kind-color: #824243">Beniguma</span><span class="title-hearts"><span class="layer-icon" data-tooltip="Depths of the Abyss" tabindex="0"><img class="mc-icon" alt="First" src="../img/layer/first.png"></span><span class="layer-icon" data-tooltip="The Forest of Temptation" tabindex="0"><img class="mc-icon" alt="Second" src="../img/layer/second.png"></span><img class="mc-icon" alt="Hearts" src="../img/item/heart.png">8</span></span>
+<span class="card-title"><span class="category-icon" data-tooltip="Docile" tabindex="0"><img class="mc-icon" alt="Docile" src="../img/category/docile.png"></span><span class="title-name" style="--kind-color: #824243">Beniguma</span><span class="title-hearts"><span class="layer-icon" data-tooltip="Depths of the Abyss" tabindex="0"><img class="mc-icon" alt="First" src="../img/layer/first.png"></span><img class="mc-icon" alt="Hearts" src="../img/item/heart.png">8</span></span>
 <span class="card-desc">A wolf-like prowler of the first two layers.</span>
 <hr class="card-sep">
 <details class="creature-drops-toggle">
@@ -201,7 +201,7 @@
 </div>
 
 <div class="card recipe-card">
-<span class="card-title"><span class="category-icon" data-tooltip="Docile" tabindex="0"><img class="mc-icon" alt="Docile" src="../img/category/docile.png"></span><span class="title-name" style="--kind-color: #7C3A4A">Chimokami</span><span class="title-hearts"><span class="layer-icon" data-tooltip="Depths of the Abyss" tabindex="0"><img class="mc-icon" alt="First" src="../img/layer/first.png"></span><img class="mc-icon" alt="Hearts" src="../img/item/heart.png">15</span></span>
+<span class="card-title"><span class="category-icon" data-tooltip="Docile" tabindex="0"><img class="mc-icon" alt="Docile" src="../img/category/docile.png"></span><span class="title-name" style="--kind-color: #7C3A4A">Chimokami</span><span class="title-hearts"><span class="layer-icon" data-tooltip="The Forest of Temptation" tabindex="0"><img class="mc-icon" alt="Second" src="../img/layer/second.png"></span><img class="mc-icon" alt="Hearts" src="../img/item/heart.png">15</span></span>
 <span class="card-desc">A cunning beast of the Depths.</span>
 <hr class="card-sep">
 <details class="creature-drops-toggle">
@@ -319,7 +319,7 @@
 </div>
 
 <div class="card recipe-card">
-<span class="card-title"><span class="category-icon" data-tooltip="Flying" tabindex="0"><img class="mc-icon" alt="Aerial" src="../img/category/aerial.png"></span><span class="title-name" style="--kind-color: #D12B26">Corpse-Weeper</span><span class="title-hearts"><span class="layer-icon" data-tooltip="Depths of the Abyss" tabindex="0"><img class="mc-icon" alt="First" src="../img/layer/first.png"></span><img class="mc-icon" alt="Hearts" src="../img/item/heart.png">17.5</span></span>
+<span class="card-title"><span class="category-icon" data-tooltip="Flying" tabindex="0"><img class="mc-icon" alt="Aerial" src="../img/category/aerial.png"></span><span class="title-name" style="--kind-color: #D12B26">Corpse-Weeper</span><span class="title-hearts"><span class="layer-icon" data-tooltip="The Forest of Temptation" tabindex="0"><img class="mc-icon" alt="Second" src="../img/layer/second.png"></span><img class="mc-icon" alt="Hearts" src="../img/item/heart.png">17.5</span></span>
 <span class="card-desc">A wailing shape that haunts the Depths.</span>
 <hr class="card-sep">
 <details class="creature-drops-toggle">
@@ -350,7 +350,7 @@
 </div>
 
 <div class="card recipe-card">
-<span class="card-title"><span class="category-icon" data-tooltip="Flying" tabindex="0"><img class="mc-icon" alt="Aerial" src="../img/category/aerial.png"></span><span class="title-name" style="--kind-color: #59AC7A">Dosetori</span><span class="title-hearts"><span class="layer-icon" data-tooltip="Depths of the Abyss" tabindex="0"><img class="mc-icon" alt="First" src="../img/layer/first.png"></span><span class="layer-icon" data-tooltip="The Forest of Temptation" tabindex="0"><img class="mc-icon" alt="Second" src="../img/layer/second.png"></span><img class="mc-icon" alt="Hearts" src="../img/item/heart.png">15</span></span>
+<span class="card-title"><span class="category-icon" data-tooltip="Flying" tabindex="0"><img class="mc-icon" alt="Aerial" src="../img/category/aerial.png"></span><span class="title-name" style="--kind-color: #59AC7A">Dosetori</span><span class="title-hearts"><span class="layer-icon" data-tooltip="The Forest of Temptation" tabindex="0"><img class="mc-icon" alt="Second" src="../img/layer/second.png"></span><span class="layer-icon" data-tooltip="The Great Fault" tabindex="0"><img class="mc-icon" alt="Third" src="../img/layer/third.png"></span><img class="mc-icon" alt="Hearts" src="../img/item/heart.png">15</span></span>
 <span class="card-desc">A bright-winged flyer of the upper layers.</span>
 <hr class="card-sep">
 <details class="creature-drops-toggle">
@@ -780,7 +780,7 @@
 </div>
 
 <div class="card recipe-card">
-<span class="card-title"><span class="category-icon" data-tooltip="Hostile" tabindex="0"><img class="mc-icon" alt="Hostile" src="../img/category/hostile.png"></span><span class="title-name" style="--kind-color: #D8D8D8">Ottobas</span><span class="title-hearts"><span class="layer-icon" data-tooltip="Depths of the Abyss" tabindex="0"><img class="mc-icon" alt="First" src="../img/layer/first.png"></span><img class="mc-icon" alt="Hearts" src="../img/item/heart.png">45</span></span>
+<span class="card-title"><span class="category-icon" data-tooltip="Hostile" tabindex="0"><img class="mc-icon" alt="Hostile" src="../img/category/hostile.png"></span><span class="title-name" style="--kind-color: #D8D8D8">Ottobas</span><span class="title-hearts"><span class="layer-icon" data-tooltip="The Forest of Temptation" tabindex="0"><img class="mc-icon" alt="Second" src="../img/layer/second.png"></span><img class="mc-icon" alt="Hearts" src="../img/item/heart.png">45</span></span>
 <span class="card-desc">The most dangerous creature above the Second.</span>
 <hr class="card-sep">
 <details class="creature-drops-toggle">

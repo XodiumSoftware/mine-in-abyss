@@ -21,7 +21,7 @@ pub(crate) struct Beniguma;
 
 impl Beniguma {
     /// The layers this kind may spawn in.
-    pub(crate) const LAYERS: &'static [Layer] = &[Layer::First, Layer::Second];
+    pub(crate) const LAYERS: &'static [Layer] = &[Layer::First];
 
     /// How this kind behaves towards players.
     pub(crate) const CATEGORY: MobCategory = MobCategory::Docile;

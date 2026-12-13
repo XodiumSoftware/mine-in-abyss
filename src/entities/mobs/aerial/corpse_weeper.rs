@@ -16,7 +16,7 @@ pub(crate) struct CorpseWeeper;
 
 impl CorpseWeeper {
     /// The layers this kind may spawn in.
-    pub(crate) const LAYERS: &'static [Layer] = &[Layer::First];
+    pub(crate) const LAYERS: &'static [Layer] = &[Layer::Second];
 
     /// How this kind behaves towards players.
     pub(crate) const CATEGORY: MobCategory = MobCategory::Aerial;

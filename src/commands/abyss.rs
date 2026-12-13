@@ -235,7 +235,7 @@ async fn spawn(sender: &CommandSender, name: &str) -> i32 {
     sender.send_error(TextComponent::text(&format!(
         "Unknown entity '{name}'. Expected a mob ({}) or a trader ({}).",
         mob_names().join(", "),
-        traders::NAMES.join(", "),
+        traders::names().join(", "),
     )));
     0
 }

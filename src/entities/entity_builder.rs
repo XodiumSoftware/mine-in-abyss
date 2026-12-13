@@ -4,15 +4,11 @@ use std::future::Future;
 use std::pin::Pin;
 
 use pumpkin_plugin_api::World;
-use pumpkin_plugin_api::persistent_data::PersistentDataHolder;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::entity_types::EntityType;
 use pumpkin_plugin_api::world::Entity;
 
-use crate::PLUGIN_ID;
-
-/// One key for every kind: the id distinguishes them.
-const IDENTITY_KEY: &str = "entity";
+use crate::utils::identity::{ENTITY_KEY, mark};
 
 /// The boxed future an [`EntityBuilder::apply`] closure returns.
 ///
@@ -94,31 +90,8 @@ impl EntityBuilder {
             extend(&entity).await;
         }
 
-        mark(&entity, self.id).await;
+        mark(&entity, ENTITY_KEY, self.id).await;
 
         entity
     }
-}
-
-/// Records that `entity` is a custom entity of kind `id`.
-///
-/// The byte is signed, so an id above `127` is silently not written rather than wrapped onto
-/// another kind.
-pub(crate) async fn mark(entity: &Entity, id: u8) {
-    if let Ok(id) = i8::try_from(id) {
-        entity.set_byte(PLUGIN_ID, IDENTITY_KEY, id).await;
-    }
-}
-
-/// Returns the identifier of the custom entity `entity` is, if it is one.
-///
-/// `None` means this plugin did not spawn it, so a handler must not assume every entity is
-/// custom.
-#[expect(dead_code, reason = "no handler reads an identity yet")]
-#[must_use]
-pub(crate) async fn id_of(entity: &Entity) -> Option<u8> {
-    entity
-        .get_byte(PLUGIN_ID, IDENTITY_KEY)
-        .await
-        .and_then(|id| u8::try_from(id).ok())
 }

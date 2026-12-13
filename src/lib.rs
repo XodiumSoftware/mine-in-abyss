@@ -453,6 +453,7 @@ mod world {
 mod utils {
     pub(crate) mod fall;
     pub(crate) mod general;
+    pub(crate) mod identity;
     pub(crate) mod teleport;
     pub(crate) mod text;
     pub(crate) mod transition;

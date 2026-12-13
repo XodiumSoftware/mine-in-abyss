@@ -1,14 +1,10 @@
 //! Building a custom item's stack, and the identity written onto it.
 
 use pumpkin_plugin_api::item::ItemStackExt;
-use pumpkin_plugin_api::persistent_data::PersistentDataHolder;
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 
-use crate::PLUGIN_ID;
-
-/// Key under which a custom item's identity is stored.
-const IDENTITY_KEY: &str = "item";
+use crate::utils::identity::{ITEM_KEY, mark};
 
 /// Builds a custom item's stack property by property.
 ///
@@ -69,31 +65,7 @@ impl ItemBuilder {
             self.stack.set_lore(lines).await;
         }
 
-        mark(&self.stack, self.id).await;
+        mark(&self.stack, ITEM_KEY, self.id).await;
         self.stack
     }
-}
-
-/// Records that `stack` is a custom item of kind `id`.
-///
-/// The byte is signed, so an id above `127` is silently not written rather than wrapped onto
-/// another kind.
-pub(crate) async fn mark(stack: &ItemStack, id: u8) {
-    if let Ok(id) = i8::try_from(id) {
-        stack.set_byte(PLUGIN_ID, IDENTITY_KEY, id).await;
-    }
-}
-
-/// Returns the identifier of the custom item `stack` is, if it is one.
-///
-/// `None` means this plugin did not create it, so a handler must not assume every stack is
-/// custom. Nothing reads it yet: `/abyss item` gives a stack away but never has one handed
-/// back to it.
-#[expect(dead_code, reason = "no handler reads an item identity yet")]
-#[must_use]
-pub(crate) async fn id_of(stack: &ItemStack) -> Option<u8> {
-    stack
-        .get_byte(PLUGIN_ID, IDENTITY_KEY)
-        .await
-        .and_then(|id| u8::try_from(id).ok())
 }

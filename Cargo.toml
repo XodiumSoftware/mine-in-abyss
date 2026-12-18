@@ -10,7 +10,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 pumpkin-plugin-api = "0.3.0"
-tracing = "0.1.44"
+tracing = "0.1.45"
 strum = { version = "0.28.0", features = ["derive"] }
 
 [profile.release]

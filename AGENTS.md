@@ -30,7 +30,8 @@ runtime (a wasmtime locals limit in `handle-event`).
 
 | Task | Command |
 | ---- | ------- |
-| Everything CI runs | `just validate` |
+| Local validation suite | `just validate` |
+| Dependency licenses, advisories, bans, sources | `just deps-audit` |
 | Lint, pedantic, warnings-as-errors | `just lint` |
 | Format / check | `just fmt` / `just fmt-check` |
 | Build the release WASM | `just build` |

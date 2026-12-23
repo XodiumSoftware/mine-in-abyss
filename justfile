@@ -34,3 +34,6 @@ doc:
     cargo doc --no-deps
 
 validate: lint fmt build-copy
+
+deps-audit:
+    cargo deny check

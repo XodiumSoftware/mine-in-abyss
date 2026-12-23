@@ -1,6 +1,7 @@
 [package]
 name = "mine-in-abyss"
 edition = "2024"
+license = "AGPL-3.0-or-later"
 authors = ["Xodium"]
 description = "The recreation of 'Made In Abyss' into Minecraft."
 publish = false

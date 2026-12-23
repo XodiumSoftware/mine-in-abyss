@@ -25,7 +25,7 @@ Only run this workflow when the user has asked for a pull request: that request 
   ```
 
 - Name the branch `<type>/<kebab-slug>` with the type matching the change: `feat`, `fix`, `refactor`, `chore`, `docs`, `test`, `ci`, or `deps`. Lowercase words joined by hyphens; no spaces.
-- `enforce_pr_title.yml` rewrites the PR title to the branch name whenever they differ (except for Renovate and Dependabot PRs), so the branch name *is* the title. Choose it as the sentence that should appear in history, and pass the same string to `gh pr create --title`.
+- The PR title must be a conventional commit: `<type>(<scope>): <description>`, using one of the types the check allows. A `deps` branch is titled `chore(deps): <description>` or `build(deps): <description>`. The scope is optional; write the description as the sentence that should appear in history. `enforce_pr_title.yml` fails a non-conforming title (except for Renovate and Dependabot PRs) and comments with the expected format.
 - Push before creating the PR. `gh pr create` fails with `No commits between main and <branch>` when the branch carries no commits of its own.
 
 ## PR body
@@ -81,7 +81,7 @@ CI runs `cargo clippy --all-targets --all-features --target wasm32-wasip3 -- -W 
      --repo XodiumSoftware/mine-in-abyss \
      --base main \
      --head <type>/<slug> \
-     --title "<type>/<slug>" \
+     --title "<type>: <description>" \
      --body-file .pr-tmp/<slug>.md \
      --assignee @me
    ```
@@ -114,7 +114,7 @@ Do not create the PR as a draft unless the user asks for one.
 ## Pitfalls
 
 - A branch with no commits beyond `main` is rejected with `No commits between main and <branch>`; commit and push first.
-- A title that differs from the branch name is rewritten by `enforce_pr_title.yml`, which also leaves a bot comment. Always pass the branch name.
+- A title that is not a conventional commit fails the `enforce_pr_title.yml` check, which leaves an explanatory bot comment. Fix the title, not the branch.
 - Never merge with a merge commit; the repository history is squash-only.
 - If a check fails, fix it on the same branch and push again. Do not open a second PR.
 - A code change never resets or regenerates layer world data; keep that out of the description and the diff.

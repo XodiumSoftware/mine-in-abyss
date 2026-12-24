@@ -6,7 +6,7 @@ description = "The official wiki for Mine in Abyss, the Made in Abyss recreation
 
 [preprocessor.variables.variables]
 github_repo = "https://github.com/XodiumSoftware/mine-in-abyss"
-mc_version = "26.3"
+mc_version = "26.4"
 server_ip = "play.mine-in-abyss.cc"
 
 [output.html]

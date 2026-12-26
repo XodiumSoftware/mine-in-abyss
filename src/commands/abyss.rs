@@ -153,7 +153,12 @@ impl CommandHandler for Abyss {
 
         let (x, _, z) = player.get_position();
         player
-            .teleport((x, Layer::entry_y(), z), None, None, world)
+            .teleport(
+                (x, Layer::entry_y(f64::from(world.get_max_y())), z),
+                None,
+                None,
+                world,
+            )
             .await;
 
         sender.send_message(TextComponent::text(&format!(

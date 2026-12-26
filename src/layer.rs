@@ -46,17 +46,6 @@ impl Layer {
         Self::Seventh,
     ];
 
-    /// The world floor, and the Y coordinate below which a player has left the layer.
-    ///
-    /// Every layer is its own full-height Overworld-dimension world, so this is `-64`.
-    /// Falling past it hands the player to vanilla void damage.
-    pub const MIN_Y: f64 = -64.0;
-
-    /// Y coordinate above which a player is considered to have left through the ceiling.
-    ///
-    /// The build limit is 319, so this is just above it.
-    pub const MAX_Y: f64 = 320.0;
-
     /// Returns this layer's stable identifier (`first`, `second`, ...).
     ///
     /// This is the segment used to build the layer's Minecraft world name. It is
@@ -169,25 +158,25 @@ impl Layer {
         Self::iter().map(Self::id).collect::<Vec<_>>().join(", ")
     }
 
-    /// Returns the Y coordinate a player is placed at when entering a layer.
+    /// Returns the Y coordinate a player is placed at when entering a layer, given the world
+    /// `max_y` it is entering (`World::get_max_y`, the exclusive build limit).
     ///
     /// Entering from above (descending) lands them near the ceiling of the world, so the
-    /// fall into the layer is visible. This is the same for every layer: each is its own
-    /// full-height world, so the height comes from the shared world limits rather than from
-    /// the layer's depth.
+    /// fall into the layer is visible.
     #[must_use]
-    pub const fn entry_y() -> f64 {
-        Self::MAX_Y - 2.0
+    pub(crate) fn entry_y(max_y: f64) -> f64 {
+        max_y - 2.0
     }
 
-    /// Returns the Y coordinate a player is placed at when leaving a layer upward.
+    /// Returns the Y coordinate a player is placed at when leaving a layer upward, given the
+    /// world `min_y` they are leaving (`World::get_min_y`).
     ///
     /// They arrive just above the floor, inside the void band, so they climb out into the
-    /// layer rather than falling through it again. Like [`entry_y`](Self::entry_y), this is
+    /// layer rather than falling through it again. Like [`entry_y`](Layer::entry_y), this is
     /// the same for every layer.
     #[must_use]
-    pub const fn exit_y() -> f64 {
-        Self::MIN_Y + 1.0
+    pub(crate) fn exit_y(min_y: f64) -> f64 {
+        min_y + 1.0
     }
 
     /// Returns the severity of the Curse of the Abyss when ascending out of this layer,
@@ -271,16 +260,6 @@ mod tests {
         assert_eq!(Layer::First.curse(), 1);
         assert_eq!(Layer::Fifth.curse(), 5);
         assert_eq!(Layer::Seventh.curse(), 7);
-    }
-
-    #[test]
-    fn entry_and_exit_y_sit_inside_the_world() {
-        assert!(Layer::entry_y() <= Layer::MAX_Y);
-        assert!(Layer::exit_y() >= Layer::MIN_Y);
-        assert!(
-            Layer::exit_y() < Layer::entry_y(),
-            "exit above entry would loop"
-        );
     }
 
     #[test]

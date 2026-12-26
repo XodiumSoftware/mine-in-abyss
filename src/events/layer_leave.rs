@@ -73,9 +73,10 @@ impl EventHandler<PlayerMoveEvent> for LayerLeave {
             return;
         }
 
+        let world = data.player.get_world();
         let direction = match data.to_position.1 {
-            y if y < Layer::MIN_Y => Direction::Down,
-            y if y > Layer::MAX_Y => Direction::Up,
+            y if y < f64::from(world.get_min_y()) => Direction::Down,
+            y if y > f64::from(world.get_max_y()) => Direction::Up,
             _ => return,
         };
 
@@ -135,7 +136,12 @@ async fn up(server: &Server, player: &Player, layer: Layer) -> bool {
 
     let (x, _, z) = player.get_position();
     player
-        .teleport((x, Layer::exit_y(), z), None, None, world)
+        .teleport(
+            (x, Layer::exit_y(f64::from(world.get_min_y())), z),
+            None,
+            None,
+            world,
+        )
         .await;
     true
 }
@@ -152,7 +158,12 @@ async fn down(server: &Server, player: &Player, layer: Layer) -> bool {
 
     let (x, _, z) = player.get_position();
     player
-        .teleport((x, Layer::entry_y(), z), None, None, world)
+        .teleport(
+            (x, Layer::entry_y(f64::from(world.get_max_y())), z),
+            None,
+            None,
+            world,
+        )
         .await;
 
     carry_fall(player, fallen_before_world_change, layer);

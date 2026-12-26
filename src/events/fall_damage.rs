@@ -60,7 +60,9 @@ impl EventHandler<PlayerMoveEvent> for FallDamage {
             return;
         };
 
-        if let Some(fallen) = resume_fall(&data.player, layer, data.to_position.1) {
+        let min_y = f64::from(data.player.get_world().get_min_y());
+
+        if let Some(fallen) = resume_fall(&data.player, layer, data.to_position.1, min_y) {
             data.player.as_entity().set_fall_distance(fallen);
         }
     }

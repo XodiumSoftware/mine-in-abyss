@@ -41,6 +41,12 @@ runtime (a wasmtime locals limit in `handle-event`).
 The repo pins `wasm32-wasip3`. If that target is not installed, run raw `cargo` with
 `--target wasm32-wasip2` instead and say so.
 
+Builds go through `sccache`, set as `rustc-wrapper` in `.cargo/config.toml`. It caches
+`cargo build`, `cargo clippy` and `cargo test` across `cargo clean` and new worktrees;
+`sccache --show-stats` reports the hit rate and `sccache --stop-server` releases the daemon.
+The wrapper needs the server running, so a build that warns it cannot connect wants
+`sccache --start-server`.
+
 ## Conventions
 
 - No `//` line comments. Intent goes in `//!`, `///`, or the names.

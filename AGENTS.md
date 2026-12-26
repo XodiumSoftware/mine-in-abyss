@@ -123,9 +123,10 @@ and dies where it spawned.
 - Goals come from `BuiltinAiGoal` via `entity.as_mob()`. A vanilla base type arrives with its
   own goals, so a kind that must not attack has to `clear_ai_goals()` first — it is `async`,
   so `apply_ai` is too.
-- **Custom goals are unreachable**: the API declares `ai::AiGoal` and the host exports
-  `handle-ai-goal-*`, but the registry behind `add_custom_ai_goal` is `pub(crate)`. Use
-  built-ins until upstream exposes a register call.
+- **Custom goals are available**: `ai::register_ai_goal(goal)` returns an id that `Mob::add_custom_ai_goal`
+  takes, and `register_plugin!` exports every `handle-ai-goal-*` callback. Implement `ai::AiGoal`
+  (all methods default to inert, and both predicates answer `false`), register once, then attach
+  by priority. Reach for a built-in only when one already does the job.
 - Pathfinding can be tuned with `set_pathfinding_malus`.
 
 **Trades cannot be authored yet** — `villager-data` is only profession, level and experience,

@@ -45,7 +45,7 @@ fn effect(kind: StatusEffectType, seconds: u32, amplifier: u8) -> StatusEffectIn
 /// Returns the curse strain the player is currently carrying, `0` if unafflicted.
 pub(crate) async fn strain(player: &Player) -> u8 {
     player
-        .get_byte(PLUGIN_ID, STRAIN_KEY)
+        .get_int(PLUGIN_ID, STRAIN_KEY)
         .await
         .and_then(|strain| u8::try_from(strain).ok())
         .unwrap_or(0)
@@ -55,8 +55,10 @@ pub(crate) async fn strain(player: &Player) -> u8 {
 async fn store(player: &Player, strain: u8) {
     if strain == 0 {
         player.remove_custom_data(PLUGIN_ID, STRAIN_KEY).await;
-    } else if let Ok(strain) = i8::try_from(strain) {
-        player.set_byte(PLUGIN_ID, STRAIN_KEY, strain).await;
+    } else {
+        player
+            .set_int(PLUGIN_ID, STRAIN_KEY, i32::from(strain))
+            .await;
     }
 }
 

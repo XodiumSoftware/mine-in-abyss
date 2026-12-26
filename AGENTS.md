@@ -137,8 +137,9 @@ and there is no setter for offers. Do not invent a trade table elsewhere; the wi
 - No entity model, texture or hitbox support; equipment is the only visual lever.
 - Entity attributes cannot change a hitbox, and status effects only apply to players.
 - Only players change layers: there is no entity move or world-change event.
-- `set_custom_data` takes an opaque `NbtTree` with no constructor, so use
-  `set_byte`/`get_byte` for anything the plugin stores.
+- `NbtTree` is a plain record and `persistent_data` has a constructor per tag type (`byte_tree`,
+  `int_tree`, `string_tree`, …), so typed `set_int`/`set_string` helpers are the way to store a
+  value; do not reach for `set_byte` unless the value really is a byte.
 - Difficulty is server-wide and has no setter; express peaceful behaviour as game rules.
 - `CreatureSpawn`'s type string is a **numeric registry id**, not a name, and can renumber
   after an API upgrade.

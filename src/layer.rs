@@ -109,8 +109,10 @@ impl Layer {
     ///
     /// Applied by [`Worlds::setup`](crate::Worlds::setup) whenever the world is created or
     /// re-attached, so the rules win over whatever the world folder was saved with. This is
-    /// per-world state: Minecraft's *difficulty* is a server-wide setting with no setter in
-    /// the plugin API, so peaceful behaviour is expressed as game rules instead.
+    /// per-world state: Minecraft's *difficulty* is a single server-wide setting
+    /// (`Server::set_difficulty` broadcasts it to every world), so it cannot make one layer
+    /// peaceful while another stays hostile. `SpawnMonsters` expresses the peaceful layers
+    /// without touching damage or hunger in the layers below.
     #[must_use]
     pub const fn game_rules(self) -> &'static [(GameRule, GameRuleValue)] {
         match self {

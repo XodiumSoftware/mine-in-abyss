@@ -144,7 +144,7 @@ jobs:
       !contains(github.event.pull_request.title, '[ci-skip]')
     environment:
       name: "${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || 'production' }}"
-      url: ${{ steps.deploy.outputs.deployment-url }}
+      url: ${{ github.event_name == 'pull_request' && format('https://pr-{0}.mine-in-abyss-wiki.pages.dev', github.event.number) || steps.deploy.outputs.deployment-url }}
     permissions:
       contents: read
     steps:

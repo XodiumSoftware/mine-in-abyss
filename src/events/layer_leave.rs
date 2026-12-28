@@ -70,14 +70,16 @@ impl EventHandler<PlayerMoveEvent> for LayerLeave {
             return;
         };
 
-        if arrived_by_teleport(&data.player, data.to_position.1) {
+        let world = data.player.get_world();
+        let min_y = f64::from(world.get_min_y());
+        let max_y = f64::from(world.get_max_y());
+        if arrived_by_teleport(&data.player, data.to_position.1, min_y, max_y) {
             return;
         }
 
-        let world = data.player.get_world();
         let direction = match data.to_position.1 {
-            y if y < f64::from(world.get_min_y()) => Direction::Down,
-            y if y > f64::from(world.get_max_y()) => Direction::Up,
+            y if y < min_y => Direction::Down,
+            y if y > max_y => Direction::Up,
             _ => return,
         };
 

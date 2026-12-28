@@ -6,6 +6,7 @@ use pumpkin_plugin_api::wit::pumpkin::plugin::attributes::Attribute;
 use pumpkin_plugin_api::wit::pumpkin::plugin::entity_types::EntityType;
 
 use crate::entities::entity_builder::{EntityBuilder, SpawnFuture};
+use crate::entities::mobs::drops::DropSpec;
 use crate::entities::mobs::mob_category::MobCategory;
 use crate::layer::Layer;
 use crate::utils::rgb;
@@ -15,6 +16,15 @@ use crate::utils::rgb;
 pub(crate) struct Chimokami;
 
 impl Chimokami {
+    /// The permanent custom-entity identifier shared by spawning and drops.
+    pub(crate) const ID: u8 = 16;
+
+    /// This kind's drop table, in wiki order.
+    pub(crate) const DROPS: &'static [DropSpec] = &[
+        DropSpec::custom("chimokami tail", 8_000, 1, 3),
+        DropSpec::custom("chimokami fang", 7_000, 1, 2),
+    ];
+
     /// The layers this kind may spawn in.
     pub(crate) const LAYERS: &'static [Layer] = &[Layer::Second];
 
@@ -24,7 +34,7 @@ impl Chimokami {
     /// Spawns this kind in `world` at `position`.
     pub(crate) fn spawn(world: &World, position: (f64, f64, f64)) -> SpawnFuture<'_> {
         Box::pin(async move {
-            EntityBuilder::of(16, EntityType::Fox)
+            EntityBuilder::of(Self::ID, EntityType::Fox)
                 .name(TextComponent::text("Chimokami").color_rgb(rgb(0x7C, 0x3A, 0x4A)))
                 .apply(|entity| {
                     Box::pin(async move {

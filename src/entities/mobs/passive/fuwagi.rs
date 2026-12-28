@@ -6,6 +6,7 @@ use pumpkin_plugin_api::wit::pumpkin::plugin::attributes::Attribute;
 use pumpkin_plugin_api::wit::pumpkin::plugin::entity_types::EntityType;
 
 use crate::entities::entity_builder::{EntityBuilder, SpawnFuture};
+use crate::entities::mobs::drops::DropSpec;
 use crate::entities::mobs::mob_category::MobCategory;
 use crate::layer::Layer;
 use crate::utils::rgb;
@@ -15,6 +16,16 @@ use crate::utils::rgb;
 pub(crate) struct Fuwagi;
 
 impl Fuwagi {
+    /// The permanent custom-entity identifier shared by spawning and drops.
+    pub(crate) const ID: u8 = 13;
+
+    /// This kind's drop table, in wiki order.
+    pub(crate) const DROPS: &'static [DropSpec] = &[
+        DropSpec::custom("fuwagi meat raw", 6_000, 1, 2),
+        DropSpec::custom("fuwagi foot", 3_000, 1, 2),
+        DropSpec::custom("fuwagi hide", 7_000, 1, 1),
+    ];
+
     /// The layers this kind may spawn in.
     pub(crate) const LAYERS: &'static [Layer] = &[Layer::First, Layer::Second];
 
@@ -24,7 +35,7 @@ impl Fuwagi {
     /// Spawns this kind in `world` at `position`.
     pub(crate) fn spawn(world: &World, position: (f64, f64, f64)) -> SpawnFuture<'_> {
         Box::pin(async move {
-            EntityBuilder::of(13, EntityType::Rabbit)
+            EntityBuilder::of(Self::ID, EntityType::Rabbit)
                 .name(TextComponent::text("Fuwagi").color_rgb(rgb(0xE0, 0xE0, 0xE0)))
                 .apply(|entity| {
                     Box::pin(async move {

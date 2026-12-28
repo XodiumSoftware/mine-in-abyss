@@ -23,6 +23,7 @@ mod entities {
 
     /// Mobs, the creatures of the Abyss.
     pub(crate) mod mobs {
+        pub(crate) mod drops;
         pub(crate) mod mob_category;
         pub(crate) mod mob_kind;
 
@@ -175,7 +176,8 @@ mod entities {
 /// share — `Hammerbeak Beak`, `Plant Matter`, `Swarmshocker Charged Powder` — is filed under the
 /// first one that lists it.
 ///
-/// [`catalogue`] is the only caller of a kind's `stack`, and is what `/abyss item` reads.
+/// [`catalogue`] owns name-based lookup for `/abyss item`; gameplay handlers may call a known
+/// kind's `stack` directly.
 mod items {
     pub(crate) mod catalogue;
     pub(crate) mod item_builder;
@@ -469,6 +471,7 @@ mod events {
     pub(crate) mod bed_spawn;
     pub(crate) mod creature_spawn;
     pub(crate) mod curse;
+    pub(crate) mod entity_death;
     pub(crate) mod event;
     pub(crate) mod fall_damage;
     pub(crate) mod layer_join;
@@ -503,8 +506,8 @@ pub const LAYERS: [Layer; 8] = Layer::ALL;
 /// Builds one [`MobKind`](entities::mobs::mob_kind::MobKind) entry from a kind's folder, module,
 /// type and display name.
 ///
-/// The three constants every kind declares — `LAYERS`, `CATEGORY` and `spawn` — are read off the
-/// type here, so an entry names the type once instead of spelling its path three times.
+/// The constants every kind declares — `ID`, `LAYERS`, `CATEGORY`, `DROPS` and `spawn` — are
+/// read off the type here, so an entry names the type once instead of spelling its path out.
 ///
 /// The module is matched as a sequence of identifiers rather than a `path`, because a `path`
 /// fragment cannot be followed by `::` in the expansion. The folder and module are still written
@@ -513,9 +516,11 @@ pub const LAYERS: [Layer; 8] = Layer::ALL;
 macro_rules! kind {
     ($category:ident, $($module:ident)::+, $ty:ident, $name:literal) => {
         entities::mobs::mob_kind::MobKind::of(
+            entities::mobs::$category::$($module)::+::$ty::ID,
             $name,
             entities::mobs::$category::$($module)::+::$ty::LAYERS,
             entities::mobs::$category::$($module)::+::$ty::CATEGORY,
+            entities::mobs::$category::$($module)::+::$ty::DROPS,
             entities::mobs::$category::$($module)::+::$ty::spawn,
         )
     };
@@ -523,8 +528,8 @@ macro_rules! kind {
 
 /// Every mob kind the plugin defines, in id order.
 ///
-/// Each entry names a kind's own `LAYERS`, `CATEGORY` and `spawn`, so the values stay
-/// written once in the kind's file and this list only has to name them. Adding a kind means
+/// Each entry names a kind's own `ID`, `LAYERS`, `CATEGORY`, `DROPS` and `spawn`, so the values
+/// stay written once in the kind's file and this list only has to name them. Adding a kind means
 /// adding it here as well as to its folder's module list.
 ///
 /// Entries are written as `kind!(category, module, Type, "Name")`. The category only files the
@@ -634,6 +639,7 @@ const EVENTS: &[&str] = &[
     "BedSpawn",
     "CreatureSpawn",
     "PlayerLeave",
+    "EntityDeath",
 ];
 
 /// The command handlers registered by [`MineInAbyss::commands`].
@@ -676,6 +682,7 @@ impl MineInAbyss {
         events::bed_spawn::BedSpawn::register(context).await;
         events::creature_spawn::CreatureSpawn::register(context).await;
         events::player_leave::PlayerLeave::register(context).await;
+        events::entity_death::EntityDeath::register(context).await;
 
         info!(
             "Registered {} event(s) in {:?}",
@@ -785,6 +792,15 @@ mod tests {
     }
 
     #[test]
+    fn mob_ids_are_unique() {
+        let ids: Vec<_> = mob_kinds().iter().map(|kind| kind.id).collect();
+        let mut unique = ids.clone();
+        unique.sort_unstable();
+        unique.dedup();
+        assert_eq!(ids.len(), unique.len(), "duplicate mob id in {ids:?}");
+    }
+
+    #[test]
     fn every_mob_names_at_least_one_layer() {
         for kind in mob_kinds() {
             assert!(
@@ -793,6 +809,49 @@ mod tests {
                 kind.name
             );
         }
+    }
+
+    #[test]
+    fn drop_tables_are_complete_and_valid() {
+        let custom_names = items::catalogue::names();
+        let mut rows = 0usize;
+
+        for kind in mob_kinds() {
+            assert!(!kind.drops.is_empty(), "{} has no drops", kind.name);
+            let mut seen = Vec::new();
+
+            for drop in kind.drops {
+                rows += 1;
+                assert!(
+                    (1..=10_000).contains(&drop.chance_bp),
+                    "{} has invalid chance {}",
+                    kind.name,
+                    drop.chance_bp
+                );
+                assert!(
+                    drop.min_count <= drop.max_count,
+                    "{} has an inverted count range",
+                    kind.name
+                );
+                assert!(
+                    !seen.contains(&drop.item),
+                    "{} repeats {:?}",
+                    kind.name,
+                    drop.item
+                );
+                seen.push(drop.item);
+
+                if let entities::mobs::drops::DropItem::Custom(name) = drop.item {
+                    assert!(
+                        custom_names.contains(&name),
+                        "{} names unknown custom item {name}",
+                        kind.name
+                    );
+                }
+            }
+        }
+
+        assert_eq!(rows, 140, "the wiki's complete drop-table row count");
     }
 
     #[test]

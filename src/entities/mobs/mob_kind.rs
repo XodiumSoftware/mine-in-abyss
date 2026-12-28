@@ -1,22 +1,24 @@
 //! One entry of the mob catalogue.
 //!
-//! The catalogue serves [`CreatureSpawn`](crate::events::creature_spawn), which decides which
-//! kind replaces a vanilla spawn, and `/abyss spawn`, which looks a kind up by name. An entry
-//! carries its display name, where the kind may live, how it behaves, and its spawn function.
+//! The catalogue serves [`CreatureSpawn`](crate::events::creature_spawn),
+//! [`EntityDeath`](crate::events::entity_death::EntityDeath), and `/abyss spawn`. An entry
+//! carries its permanent id, display name, layers, behavior, drops, and spawn function.
 //!
-//! A kind states those on itself: `LAYERS` and `CATEGORY` are constants beside its `spawn`
-//! constructor, so the values are still written in one place even though the catalogue has to
-//! copy them into a plain struct to iterate over.
-
+//! A kind states those on itself: `ID`, `LAYERS`, `CATEGORY` and `DROPS` are constants beside its
+//! `spawn` constructor, so the values are still written in one place even though the catalogue has
+//! to copy them into a plain struct to iterate over.
 use pumpkin_plugin_api::World;
 
 use crate::entities::entity_builder::SpawnFuture;
+use crate::entities::mobs::drops::DropSpec;
 use crate::entities::mobs::mob_category::MobCategory;
 use crate::layer::Layer;
 
-/// Everything about a mob kind a spawn rule reads, plus the function that spawns it.
+/// Everything about a mob kind that spawn and death rules read, plus its spawn function.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct MobKind {
+    /// The permanent custom-entity identifier shared by spawning and drops.
+    pub(crate) id: u8,
     /// The kind's display name, as its own `spawn` sets it.
     ///
     /// Carried here so `/abyss spawn` can look a kind up by name without a second table; the
@@ -29,6 +31,8 @@ pub(crate) struct MobKind {
     /// Spawn replacement uses this to match the original creature's habitat and aggression,
     /// and to keep aggressive kinds out of worlds with monster spawning disabled.
     pub(crate) category: MobCategory,
+    /// The independent drop rows this kind rolls on death.
+    pub(crate) drops: &'static [DropSpec],
     /// Spawns the kind, from the kind's own `spawn` constructor.
     ///
     /// Returns a boxed future because spawning an entity is `async`, and a plain `fn`
@@ -39,15 +43,19 @@ pub(crate) struct MobKind {
 impl MobKind {
     /// Builds the catalogue entry for one kind.
     pub(crate) const fn of(
+        id: u8,
         name: &'static str,
         layers: &'static [Layer],
         category: MobCategory,
+        drops: &'static [DropSpec],
         spawn: fn(&World, (f64, f64, f64)) -> SpawnFuture<'_>,
     ) -> Self {
         Self {
+            id,
             name,
             layers,
             category,
+            drops,
             spawn,
         }
     }

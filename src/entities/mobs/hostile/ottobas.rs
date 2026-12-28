@@ -6,6 +6,7 @@ use pumpkin_plugin_api::wit::pumpkin::plugin::attributes::Attribute;
 use pumpkin_plugin_api::wit::pumpkin::plugin::entity_types::EntityType;
 
 use crate::entities::entity_builder::{EntityBuilder, SpawnFuture};
+use crate::entities::mobs::drops::DropSpec;
 use crate::entities::mobs::mob_category::MobCategory;
 use crate::layer::Layer;
 use crate::utils::rgb;
@@ -15,6 +16,13 @@ use crate::utils::rgb;
 pub(crate) struct Ottobas;
 
 impl Ottobas {
+    /// The permanent custom-entity identifier shared by spawning and drops.
+    pub(crate) const ID: u8 = 19;
+
+    /// The independent drops this kind can produce.
+    pub(crate) const DROPS: &'static [DropSpec] =
+        &[DropSpec::custom("ottobas meat raw", 10_000, 4, 15)];
+
     /// The layers this kind may spawn in.
     pub(crate) const LAYERS: &'static [Layer] = &[Layer::Second];
 
@@ -24,7 +32,7 @@ impl Ottobas {
     /// Spawns this kind in `world` at `position`.
     pub(crate) fn spawn(world: &World, position: (f64, f64, f64)) -> SpawnFuture<'_> {
         Box::pin(async move {
-            EntityBuilder::of(19, EntityType::Ravager)
+            EntityBuilder::of(Self::ID, EntityType::Ravager)
                 .name(TextComponent::text("Ottobas").color_rgb(rgb(0xD8, 0xD8, 0xD8)))
                 .apply(|entity| {
                     Box::pin(async move {

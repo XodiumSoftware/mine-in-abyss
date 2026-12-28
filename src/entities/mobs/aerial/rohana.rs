@@ -6,6 +6,7 @@ use pumpkin_plugin_api::wit::pumpkin::plugin::attributes::Attribute;
 use pumpkin_plugin_api::wit::pumpkin::plugin::entity_types::EntityType;
 
 use crate::entities::entity_builder::{EntityBuilder, SpawnFuture};
+use crate::entities::mobs::drops::DropSpec;
 use crate::entities::mobs::mob_category::MobCategory;
 use crate::layer::Layer;
 use crate::utils::rgb;
@@ -15,6 +16,15 @@ use crate::utils::rgb;
 pub(crate) struct Rohana;
 
 impl Rohana {
+    /// The permanent custom-entity identifier shared by spawning and drops.
+    pub(crate) const ID: u8 = 23;
+
+    /// This kind's drop table, in wiki order.
+    pub(crate) const DROPS: &'static [DropSpec] = &[
+        DropSpec::custom("rohana powder", 8_000, 2, 2),
+        DropSpec::custom("rohana tail", 4_000, 2, 2),
+    ];
+
     /// The layers this kind may spawn in.
     pub(crate) const LAYERS: &'static [Layer] = &[Layer::Second, Layer::Fourth];
 
@@ -24,7 +34,7 @@ impl Rohana {
     /// Spawns this kind in `world` at `position`.
     pub(crate) fn spawn(world: &World, position: (f64, f64, f64)) -> SpawnFuture<'_> {
         Box::pin(async move {
-            EntityBuilder::of(23, EntityType::Bat)
+            EntityBuilder::of(Self::ID, EntityType::Bat)
                 .name(TextComponent::text("Rohana").color_rgb(rgb(0x6C, 0x19, 0xBF)))
                 .apply(|entity| {
                     Box::pin(async move {

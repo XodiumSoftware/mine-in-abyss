@@ -6,6 +6,7 @@ use pumpkin_plugin_api::wit::pumpkin::plugin::attributes::Attribute;
 use pumpkin_plugin_api::wit::pumpkin::plugin::entity_types::EntityType;
 
 use crate::entities::entity_builder::{EntityBuilder, SpawnFuture};
+use crate::entities::mobs::drops::DropSpec;
 use crate::entities::mobs::mob_category::MobCategory;
 use crate::layer::Layer;
 use crate::utils::rgb;
@@ -15,6 +16,15 @@ use crate::utils::rgb;
 pub(crate) struct ManToyer;
 
 impl ManToyer {
+    /// The permanent custom-entity identifier shared by spawning and drops.
+    pub(crate) const ID: u8 = 7;
+
+    /// The independent drops this kind can produce.
+    pub(crate) const DROPS: &'static [DropSpec] = &[
+        DropSpec::custom("mantoyer fur", 6_000, 1, 2),
+        DropSpec::custom("mantoyer horns", 6_000, 1, 2),
+    ];
+
     /// The layers this kind may spawn in.
     pub(crate) const LAYERS: &'static [Layer] = &[Layer::First];
 
@@ -24,7 +34,7 @@ impl ManToyer {
     /// Spawns this kind in `world` at `position`.
     pub(crate) fn spawn(world: &World, position: (f64, f64, f64)) -> SpawnFuture<'_> {
         Box::pin(async move {
-            EntityBuilder::of(7, EntityType::Parrot)
+            EntityBuilder::of(Self::ID, EntityType::Parrot)
                 .name(TextComponent::text("Man-toyer").color_rgb(rgb(0xD8, 0xD8, 0xD8)))
                 .apply(|entity| {
                     Box::pin(async move {

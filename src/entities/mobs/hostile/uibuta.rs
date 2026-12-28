@@ -6,6 +6,7 @@ use pumpkin_plugin_api::wit::pumpkin::plugin::attributes::Attribute;
 use pumpkin_plugin_api::wit::pumpkin::plugin::entity_types::EntityType;
 
 use crate::entities::entity_builder::{EntityBuilder, SpawnFuture};
+use crate::entities::mobs::drops::DropSpec;
 use crate::entities::mobs::mob_category::MobCategory;
 use crate::layer::Layer;
 use crate::utils::rgb;
@@ -15,6 +16,15 @@ use crate::utils::rgb;
 pub(crate) struct Uibuta;
 
 impl Uibuta {
+    /// The permanent custom-entity identifier shared by spawning and drops.
+    pub(crate) const ID: u8 = 45;
+
+    /// The independent drops this kind can produce.
+    pub(crate) const DROPS: &'static [DropSpec] = &[
+        DropSpec::custom("uibuta meat raw", 10_000, 2, 5),
+        DropSpec::custom("uibuta tooth", 7_500, 1, 3),
+    ];
+
     /// The layers this kind may spawn in.
     pub(crate) const LAYERS: &'static [Layer] = &[Layer::Fourth, Layer::Fifth];
 
@@ -24,7 +34,7 @@ impl Uibuta {
     /// Spawns this kind in `world` at `position`.
     pub(crate) fn spawn(world: &World, position: (f64, f64, f64)) -> SpawnFuture<'_> {
         Box::pin(async move {
-            EntityBuilder::of(45, EntityType::Hoglin)
+            EntityBuilder::of(Self::ID, EntityType::Hoglin)
                 .name(TextComponent::text("Uibuta").color_rgb(rgb(0x8F, 0x22, 0x22)))
                 .apply(|entity| {
                     Box::pin(async move {

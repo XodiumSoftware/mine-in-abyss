@@ -31,7 +31,6 @@ pub(crate) async fn mark<H: PersistentDataHolder>(holder: &H, key: &str, id: u8)
 ///
 /// `None` means this plugin did not create it, so a handler must not assume every entity or
 /// stack is custom.
-#[expect(dead_code, reason = "no handler reads an identity yet")]
 #[must_use]
 pub(crate) async fn id_of<H: PersistentDataHolder>(holder: &H, key: &str) -> Option<u8> {
     holder

@@ -6,6 +6,7 @@ use pumpkin_plugin_api::wit::pumpkin::plugin::attributes::Attribute;
 use pumpkin_plugin_api::wit::pumpkin::plugin::entity_types::EntityType;
 
 use crate::entities::entity_builder::{EntityBuilder, SpawnFuture};
+use crate::entities::mobs::drops::DropSpec;
 use crate::entities::mobs::mob_category::MobCategory;
 use crate::layer::Layer;
 use crate::utils::rgb;
@@ -15,6 +16,15 @@ use crate::utils::rgb;
 pub(crate) struct Buroguro;
 
 impl Buroguro {
+    /// The permanent custom-entity identifier shared by spawning and drops.
+    pub(crate) const ID: u8 = 31;
+
+    /// This kind's drop table, in wiki order.
+    pub(crate) const DROPS: &'static [DropSpec] = &[
+        DropSpec::custom("buroguro lantern", 3_000, 1, 1),
+        DropSpec::custom("buroguro stinger", 6_000, 1, 2),
+    ];
+
     /// The layers this kind may spawn in.
     pub(crate) const LAYERS: &'static [Layer] = &[Layer::Third];
 
@@ -24,7 +34,7 @@ impl Buroguro {
     /// Spawns this kind in `world` at `position`.
     pub(crate) fn spawn(world: &World, position: (f64, f64, f64)) -> SpawnFuture<'_> {
         Box::pin(async move {
-            EntityBuilder::of(31, EntityType::Bee)
+            EntityBuilder::of(Self::ID, EntityType::Bee)
                 .name(TextComponent::text("Buroguro").color_rgb(rgb(0xA3, 0xF7, 0xA2)))
                 .apply(|entity| {
                     Box::pin(async move {

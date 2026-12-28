@@ -12,8 +12,8 @@ thread_local! {
     /// Fall distances a descent carried into the layer it arrived in, keyed by player id.
     ///
     /// Vanilla resets a player's fall distance when a descent swaps worlds, so per-world falls
-    /// would never reach a damaging distance. The carry is settled once the player falls below
-    /// the world floor, where vanilla's own accounting takes over.
+    /// would never reach a damaging distance. The carry is settled when the player lands,
+    /// vanilla resets the resumed fall, or the player falls below the world floor.
     ///
     /// Deliberately not persistent: an in-flight fall has no meaning across a restart, and a
     /// stale entry could injure a player with no memory of the drop.
@@ -27,6 +27,26 @@ struct FallCarry {
     distance: f32,
     /// The layer the descent arrived in, which owns the landing.
     layer: Layer,
+    /// Whether the destination fall has been observed or seeded with the carry.
+    resumed: bool,
+}
+
+impl FallCarry {
+    /// Resumes this carry, returning its next state and the distance to write.
+    fn resume(mut self, layer: Layer, distance: f32) -> (Option<Self>, Option<f32>) {
+        if self.layer != layer {
+            return (Some(self), None);
+        }
+
+        if self.resumed && distance <= 0.0 {
+            return (None, None);
+        }
+
+        self.resumed |= distance > 0.0;
+        let carried = (self.distance > distance).then_some(self.distance + distance);
+        self.resumed |= carried.is_some_and(|fallen| fallen > 0.0);
+        (Some(self), carried)
+    }
 }
 
 /// Records that `player` fell `distance` blocks before a descent into `layer`.
@@ -34,8 +54,14 @@ struct FallCarry {
 /// Replaces any previous carry: a player can only be in one fall at a time.
 pub(crate) fn carry_fall(player: &Player, distance: f32, layer: Layer) {
     FALL_CARRY.with(|map| {
-        map.borrow_mut()
-            .insert(key(player), FallCarry { distance, layer });
+        map.borrow_mut().insert(
+            key(player),
+            FallCarry {
+                distance,
+                layer,
+                resumed: false,
+            },
+        );
     });
 }
 
@@ -47,12 +73,22 @@ pub(crate) fn carry_fall(player: &Player, distance: f32, layer: Layer) {
 pub(crate) fn resume_fall(player: &Player, layer: Layer, y: f64, min_y: f64) -> Option<f32> {
     let distance = player.as_entity().get_fall_distance();
 
-    if fall_landed(y, min_y) {
+    if fall_finished(y, min_y, player.as_entity().is_on_ground()) {
         take_fall(player);
         return None;
     }
 
-    carried_fall(player, layer, distance).map(|carried| carried + distance)
+    let id = key(player);
+    FALL_CARRY.with(|map| {
+        let mut map = map.borrow_mut();
+        let (next, fallen) = map.get(&id).copied()?.resume(layer, distance);
+        if let Some(carry) = next {
+            map.insert(id, carry);
+        } else {
+            map.remove(&id);
+        }
+        fallen
+    })
 }
 
 /// Ends `player`'s carried fall, if any. Called where a descent cannot continue, so a stale
@@ -61,16 +97,10 @@ pub(crate) fn clear_fall(player: &Player) {
     take_fall(player);
 }
 
-/// Returns the carry if it ends in `layer` and is larger than what the player has fallen
-/// here. The carry stays in place: whether the fall is over is decided by [`fall_landed`].
+/// Returns `true` when landing or passing below the world floor ends a carried fall.
 #[must_use]
-fn carried_fall(player: &Player, layer: Layer, distance: f32) -> Option<f32> {
-    FALL_CARRY.with(|map| {
-        map.borrow()
-            .get(&key(player))
-            .filter(|carry| carry.layer == layer && carry.distance > distance)
-            .map(|carry| carry.distance)
-    })
+fn fall_finished(y: f64, min_y: f64, on_ground: bool) -> bool {
+    on_ground || below_floor(y, min_y)
 }
 
 /// Clears `player`'s carried fall, returning `true` if there was one.
@@ -81,26 +111,60 @@ fn take_fall(player: &Player) -> bool {
 /// Returns `true` once a descent has fallen below the world floor `min_y`, where the carry
 /// must stop being added: vanilla's own fall accounting takes over from there.
 #[must_use]
-fn fall_landed(y: f64, min_y: f64) -> bool {
+fn below_floor(y: f64, min_y: f64) -> bool {
     y < min_y
 }
 
 #[cfg(test)]
 mod tests {
-    use super::fall_landed;
+    use super::{FallCarry, below_floor, fall_finished};
+    use crate::Layer;
+
+    fn carry() -> FallCarry {
+        FallCarry {
+            distance: 30.0,
+            layer: Layer::First,
+            resumed: false,
+        }
+    }
 
     #[test]
     fn the_carry_stops_at_the_floor_exclusive() {
-        assert!(fall_landed(-64.01, -64.0));
-        assert!(!fall_landed(-64.0, -64.0));
-        assert!(!fall_landed(-63.0, -64.0));
+        assert!(below_floor(-64.01, -64.0));
+        assert!(!below_floor(-64.0, -64.0));
+        assert!(!below_floor(-63.0, -64.0));
     }
 
     #[test]
     fn the_floor_is_read_from_the_world_not_the_constant() {
         let floor = 0.0;
-        assert!(fall_landed(-0.01, floor));
-        assert!(!fall_landed(0.0, floor));
-        assert!(!fall_landed(64.0, floor));
+        assert!(below_floor(-0.01, floor));
+        assert!(!below_floor(0.0, floor));
+        assert!(!below_floor(64.0, floor));
+    }
+
+    #[test]
+    fn landing_above_the_floor_finishes_the_carry() {
+        assert!(fall_finished(10.0, 0.0, true));
+        assert!(!fall_finished(10.0, 0.0, false));
+    }
+
+    #[test]
+    fn world_change_zero_applies_a_fresh_carry() {
+        let (next, fallen) = carry().resume(Layer::First, 0.0);
+
+        assert_eq!(fallen, Some(30.0));
+        assert!(next.is_some_and(|carry| carry.resumed));
+    }
+
+    #[test]
+    fn vanilla_reset_after_resume_consumes_the_carry() {
+        let (next, _) = carry().resume(Layer::First, 1.0);
+        let (next, fallen) = next
+            .expect("the first move retains the carry")
+            .resume(Layer::First, 0.0);
+
+        assert!(next.is_none());
+        assert_eq!(fallen, None);
     }
 }

@@ -91,6 +91,7 @@ impl EntityBuilder {
         }
 
         mark(&entity, ENTITY_KEY, self.id).await;
+        crate::entities::mobs::target_players::track(&entity, self.id);
 
         entity
     }

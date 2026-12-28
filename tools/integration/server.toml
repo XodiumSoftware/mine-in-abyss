@@ -1,0 +1,8 @@
+# Pinned Pumpkin server used for integration testing.
+# Its release tag shares the pumpkin-plugin-api version prefix in Cargo.lock.
+
+# Release tag of the compatible Pumpkin server.
+tag = "0.3.0+26.4-26.70"
+
+# Seconds to wait for plugin loading and world setup before failing the run.
+startup_timeout_secs = 90

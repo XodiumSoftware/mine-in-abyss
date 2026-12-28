@@ -28,14 +28,16 @@ pub(crate) trait Event {
 mod tests {
     use super::Event;
     use crate::events::{
-        bed_spawn::BedSpawn, creature_spawn::CreatureSpawn, layer_leave::LayerLeave,
+        bed_spawn::BedSpawn, creature_spawn::CreatureSpawn, entity_explode::EntityExplode,
+        layer_leave::LayerLeave,
     };
 
     #[test]
-    fn cancelling_handlers_may_edit_events() {
+    fn mutating_handlers_may_edit_events() {
         const {
             assert!(<BedSpawn as Event>::BLOCKING);
             assert!(<CreatureSpawn as Event>::BLOCKING);
+            assert!(<EntityExplode as Event>::BLOCKING);
             assert!(<LayerLeave as Event>::BLOCKING);
         }
     }

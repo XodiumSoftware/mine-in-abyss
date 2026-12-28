@@ -16,6 +16,7 @@ use pumpkin_plugin_api::wit::pumpkin::plugin::item_stack::ItemStack;
 use pumpkin_plugin_api::{Context, Server};
 
 use crate::entities::mobs::drops::{DropItem, plan_drops};
+use crate::entities::mobs::target_players;
 use crate::events::event::Event;
 use crate::items::catalogue;
 use crate::utils::identity::{ENTITY_KEY, id_of};
@@ -39,6 +40,7 @@ impl EventHandler<EntityDeathEvent> for EntityDeath {
         let Ok(data) = event.get() else {
             return;
         };
+        target_players::untrack(data.entity_id);
 
         for world in server.get_all_worlds() {
             let Some(entity) = world.get_entity_by_id(data.entity_id) else {

@@ -28,7 +28,7 @@ use pumpkin_plugin_api::{Context, Server};
 
 use crate::events::event::Event;
 use crate::layer::Layer;
-use crate::utils::{clear_fall, world_for};
+use crate::utils::{clear_fall, end_transition, world_for};
 
 /// Returns a respawning player to `Orth`'s world spawn.
 #[derive(Debug, Default, Clone, Copy)]
@@ -52,6 +52,7 @@ impl EventHandler<PlayerRespawnEvent> for LayerRespawn {
 
         super::curse::cure(&data.player).await;
         clear_fall(&data.player);
+        end_transition(&data.player);
 
         let Some(world) = world_for(&server, Layer::Orth, "a respawn cannot return to Orth") else {
             return;

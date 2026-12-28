@@ -36,8 +36,8 @@ use pumpkin_plugin_api::{Context, Player, Server};
 use crate::events::event::Event;
 use crate::layer::Layer;
 use crate::utils::{
-    arrived_by_teleport, begin_transition, carry_fall, clear_fall, ignores_transitions, layer_of,
-    world_for,
+    arrived_by_teleport, begin_transition, carry_fall, clear_fall, end_transition,
+    ignores_transitions, layer_of, world_for,
 };
 
 /// Detects a player leaving a layer through its void or ceiling.
@@ -105,6 +105,7 @@ impl EventHandler<PlayerMoveEvent> for LayerLeave {
         };
 
         if !moved {
+            end_transition(&data.player);
             return;
         }
 

@@ -23,13 +23,25 @@ thread_local! {
 /// [`end_transition`].
 #[must_use]
 pub(crate) fn begin_transition(player: &Player) -> bool {
-    TRANSITING.with(|set| set.borrow_mut().insert(key(player)))
+    begin(key(player))
 }
 
 /// Releases `player`'s latch. `LayerJoin` calls this on the world change, ending a successful
 /// transition.
 pub(crate) fn end_transition(player: &Player) {
-    TRANSITING.with(|set| set.borrow_mut().remove(&key(player)));
+    end(&key(player));
+}
+
+/// Marks `id` as transitioning, returning `false` if it already was.
+fn begin(id: String) -> bool {
+    TRANSITING.with(|set| set.borrow_mut().insert(id))
+}
+
+/// Releases `id`'s transition latch.
+fn end(id: &str) {
+    TRANSITING.with(|set| {
+        set.borrow_mut().remove(id);
+    });
 }
 
 /// Returns `true` if `player` is in a state where a layer transition must not run.
@@ -40,4 +52,22 @@ pub(crate) fn end_transition(player: &Player) {
 #[must_use]
 pub(crate) fn ignores_transitions(player: &Player) -> bool {
     exempt_gamemode(player) || is_dead(player)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{begin, end};
+
+    #[test]
+    fn failed_transition_can_be_retried_after_release() {
+        let id = String::from("transition-test-player");
+
+        assert!(begin(id.clone()));
+        assert!(!begin(id.clone()));
+
+        end(&id);
+
+        assert!(begin(id.clone()));
+        end(&id);
+    }
 }

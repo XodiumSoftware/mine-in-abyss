@@ -475,6 +475,7 @@ mod events {
     pub(crate) mod layer_leave;
     pub(crate) mod layer_respawn;
     pub(crate) mod layer_teleport;
+    pub(crate) mod player_leave;
 }
 
 pub use layer::*;
@@ -632,6 +633,7 @@ const EVENTS: &[&str] = &[
     "LayerTeleport",
     "BedSpawn",
     "CreatureSpawn",
+    "PlayerLeave",
 ];
 
 /// The command handlers registered by [`MineInAbyss::commands`].
@@ -673,6 +675,7 @@ impl MineInAbyss {
         events::layer_teleport::LayerTeleport::register(context).await;
         events::bed_spawn::BedSpawn::register(context).await;
         events::creature_spawn::CreatureSpawn::register(context).await;
+        events::player_leave::PlayerLeave::register(context).await;
 
         info!(
             "Registered {} event(s) in {:?}",

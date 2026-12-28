@@ -59,16 +59,24 @@ async fn store(player: &Player, strain: u8) {
     }
 }
 
+/// Returns the strain to inflict, or `None` when `severity` adds no curse.
+fn accumulated_strain(current: u8, severity: u8) -> Option<u8> {
+    if severity == 0 {
+        None
+    } else {
+        Some(current.saturating_add(severity).min(MAX_STRAIN))
+    }
+}
+
 /// Applies the Curse of the Abyss to `player` using `from`'s severity.
 ///
 /// The severity comes from [`Layer::curse`], so it scales with depth without a
 /// table to keep in sync. It is added to the player's accumulated strain, which is
 /// what actually decides the symptoms.
 pub(crate) async fn apply(player: &Player, from: Layer) {
-    let strain = strain(player)
-        .await
-        .saturating_add(from.curse())
-        .min(MAX_STRAIN);
+    let Some(strain) = accumulated_strain(strain(player).await, from.curse()) else {
+        return;
+    };
     store(player, strain).await;
     inflict(player, strain).await;
 }
@@ -136,5 +144,25 @@ async fn inflict(player: &Player, strain: u8) {
         _ => {
             player.kill().await;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{MAX_STRAIN, accumulated_strain};
+
+    #[test]
+    fn zero_severity_does_not_reinflict_existing_strain() {
+        for current in [0, 1, 5, MAX_STRAIN] {
+            assert_eq!(accumulated_strain(current, 0), None);
+        }
+    }
+
+    #[test]
+    fn positive_severity_accumulates_and_saturates() {
+        assert_eq!(accumulated_strain(0, 1), Some(1));
+        assert_eq!(accumulated_strain(2, 1), Some(3));
+        assert_eq!(accumulated_strain(4, 4), Some(MAX_STRAIN));
+        assert_eq!(accumulated_strain(5, 7), Some(MAX_STRAIN));
     }
 }

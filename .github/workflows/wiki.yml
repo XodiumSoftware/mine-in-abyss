@@ -27,6 +27,8 @@ env:
   MDBOOK_VERSION: "0.5.4"
   # renovate: datasource=crate depName=mdbook-variables
   MDBOOK_VARIABLES_VERSION: "0.4.1"
+  # renovate: datasource=npm depName=markdownlint-cli2
+  MARKDOWNLINT_CLI2_VERSION: "0.25.0"
 
 permissions:
   contents: read
@@ -58,7 +60,7 @@ jobs:
 
       - id: install_markdownlint
         name: Install markdownlint-cli2
-        run: npm install -g markdownlint-cli2
+        run: npm install -g markdownlint-cli2@${{ env.MARKDOWNLINT_CLI2_VERSION }}
         shell: bash
 
       - id: run_markdownlint

@@ -11,6 +11,7 @@ on:
       - "rust-toolchain*"
       - ".cargo/**"
       - "justfile"
+      - "deny.toml"
       - "clippy.toml"
       - "rustfmt.toml"
       - "*.md"
@@ -25,11 +26,14 @@ on:
       - "rust-toolchain*"
       - ".cargo/**"
       - "justfile"
+      - "deny.toml"
       - "clippy.toml"
       - "rustfmt.toml"
       - "*.md"
       - ".github/workflows/general.yml"
   workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1"
 
 permissions:
   contents: read
@@ -42,6 +46,9 @@ env:
   CARGO_TERM_COLOR: always
   SCCACHE_GHA_ENABLED: "true"
   RUSTC_WRAPPER: "sccache"
+  RUSTDOCFLAGS: "-D warnings"
+  # renovate: datasource=crate depName=cargo-deny
+  CARGO_DENY_VERSION: "0.22.3"
 
 jobs:
   lint:
@@ -73,8 +80,9 @@ jobs:
       - id: run_lint
         name: Run Lint
         run: |
-          cargo clippy --all-targets --all-features --target wasm32-wasip3 -- -W clippy::pedantic -D warnings
+          cargo clippy --locked --all-targets --all-features --target wasm32-wasip3 -- -W clippy::pedantic -D warnings
           cargo fmt --all -- --check
+          cargo doc --locked --no-deps --target wasm32-wasip3
         shell: bash
 
       - id: install_cargo_binstall
@@ -84,7 +92,7 @@ jobs:
       - id: run_cargo_deny
         name: Run cargo-deny
         run: |
-          cargo binstall cargo-deny --no-confirm --force
+          cargo binstall cargo-deny@${{ env.CARGO_DENY_VERSION }} --no-confirm --force
           cargo deny check
         shell: bash
 
@@ -150,12 +158,12 @@ jobs:
 
       - id: build_artifact
         name: Build Artefact
-        run: cargo build --release --target wasm32-wasip3 --timings
+        run: cargo build --locked --release --target wasm32-wasip3 --timings
         shell: bash
 
       - id: get_name
         name: Get Name
-        run: echo "NAME=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].targets[0].name')" >> $GITHUB_OUTPUT
+        run: echo "NAME=$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[0].targets[0].name')" >> $GITHUB_OUTPUT
         shell: bash
 
       - id: report_wasm_size
@@ -175,7 +183,7 @@ jobs:
       - id: get_version
         name: Get Version
         run: |
-          echo "VERSION=$(cargo pkgid | cut -d# -f2 | cut -d: -f2)" >> $GITHUB_OUTPUT
+          echo "VERSION=$(cargo pkgid --locked | cut -d# -f2 | cut -d: -f2)" >> $GITHUB_OUTPUT
         shell: bash
 
       - id: upload_artifact
@@ -187,6 +195,25 @@ jobs:
             target/wasm32-wasip3/release/${{ steps.get_name.outputs.NAME }}.wasm
           if-no-files-found: error
           retention-days: 7
+
+  advisory:
+    name: Dependency Advisories
+    runs-on: ubuntu-latest
+    steps:
+      - id: checkout
+        name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - id: install_cargo_binstall
+        name: Install cargo-binstall
+        uses: cargo-bins/cargo-binstall@7798e8ee46eeeed4ee36147331e6e758adb40222 # v1.31.0
+
+      - id: run_cargo_deny
+        name: Check Dependency Advisories
+        run: |
+          cargo binstall cargo-deny@${{ env.CARGO_DENY_VERSION }} --no-confirm --force
+          cargo deny check advisories
+        shell: bash
 
   nightly_release:
     name: Nightly Release

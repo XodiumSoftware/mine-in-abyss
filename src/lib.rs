@@ -26,6 +26,7 @@ mod entities {
         pub(crate) mod drops;
         pub(crate) mod mob_category;
         pub(crate) mod mob_kind;
+        pub(crate) mod target_players;
 
         /// Aerial mob kinds.
         pub(crate) mod aerial {
@@ -471,7 +472,9 @@ mod events {
     pub(crate) mod bed_spawn;
     pub(crate) mod creature_spawn;
     pub(crate) mod curse;
+    pub(crate) mod entity_damage;
     pub(crate) mod entity_death;
+    pub(crate) mod entity_explode;
     pub(crate) mod event;
     pub(crate) mod fall_damage;
     pub(crate) mod layer_join;
@@ -640,6 +643,8 @@ const EVENTS: &[&str] = &[
     "CreatureSpawn",
     "PlayerLeave",
     "EntityDeath",
+    "EntityDamage",
+    "EntityExplode",
 ];
 
 /// The command handlers registered by [`MineInAbyss::commands`].
@@ -663,6 +668,7 @@ impl MineInAbyss {
         let started = Instant::now();
 
         let mobs = mob_kinds();
+        entities::mobs::target_players::schedule();
 
         info!(
             "Registered {} custom mob(s) in {:?}",
@@ -683,6 +689,8 @@ impl MineInAbyss {
         events::creature_spawn::CreatureSpawn::register(context).await;
         events::player_leave::PlayerLeave::register(context).await;
         events::entity_death::EntityDeath::register(context).await;
+        events::entity_damage::EntityDamage::register(context).await;
+        events::entity_explode::EntityExplode::register(context).await;
 
         info!(
             "Registered {} event(s) in {:?}",

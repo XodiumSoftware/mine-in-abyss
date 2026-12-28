@@ -28,7 +28,7 @@ impl Vineblaster {
     /// How this kind behaves towards players.
     pub(crate) const CATEGORY: MobCategory = MobCategory::Hostile;
 
-    /// Spawns this kind in `world` at `position`.
+    /// Spawns this kind with its vanilla Creeper targeting and ignition preserved.
     pub(crate) fn spawn(world: &World, position: (f64, f64, f64)) -> SpawnFuture<'_> {
         Box::pin(async move {
             EntityBuilder::of(Self::ID, EntityType::Creeper)
@@ -39,8 +39,6 @@ impl Vineblaster {
                             living.set_attribute_base(Attribute::MaxHealth, 16.0);
                             living.set_health(16.0);
                         }
-
-                        Vineblaster::CATEGORY.apply_ai(entity).await;
                     })
                 })
                 .build(world, position)

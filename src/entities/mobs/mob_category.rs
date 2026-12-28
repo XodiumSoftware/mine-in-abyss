@@ -80,14 +80,10 @@ impl MobCategory {
                 mob.add_ai_goal(0, BuiltinAiGoal::MeleeAttack(1.0));
                 mob.set_pathfinding_malus(PathNodeType::DangerFire, 4.0);
             }
-            Self::Aerial => {
+            Self::Aerial | Self::Docile => {
                 mob.add_ai_goal(0, BuiltinAiGoal::MeleeAttack(1.0));
             }
             Self::Aquatic => mob.add_ai_goal(0, BuiltinAiGoal::Swim),
-            Self::Docile => {
-                mob.add_ai_goal(0, BuiltinAiGoal::EscapeDanger(1.2));
-                mob.add_ai_goal(2, BuiltinAiGoal::MeleeAttack(1.0));
-            }
             Self::Passive => {
                 mob.add_ai_goal(0, BuiltinAiGoal::EscapeDanger(1.2));
             }

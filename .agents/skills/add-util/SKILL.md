@@ -21,6 +21,7 @@ state too.
 | Module | Holds | Re-exported? |
 | ------ | ----- | ------------ |
 | `general.rs` | `key`, `is_dead`, `exempt_gamemode` — per-player predicates | **No** — internal |
+| `identity.rs` | custom entity and item identity markers | **No** — internal |
 | `fall.rs` | the carried fall distance of a descent | Yes |
 | `teleport.rs` | "this move is a teleport, not a climb" | Yes |
 | `transition.rs` | the one-shot transition latch | Yes |
@@ -108,14 +109,14 @@ how `general` stays private.
 
 ## Verification
 
-Run `just validate` (lint + fmt-check + release build) and `just doc`. The release build is
-required: debug builds fail to load in the Pumpkin runtime.
+Run `just validate` (lint, fmt-check, host tests, dependency audit and release build) and
+`just doc`. The release build is required: debug builds fail to load in the Pumpkin runtime.
 
 Do not edit `AGENTS.md` or any other doc as part of this change — see its Documentation Rule.
 If the helper changes an invariant a handler depends on (as the latch and the carried fall do),
 a short note in the handler is enough.
 
-Helper behaviour can only be confirmed in a running Pumpkin server, so state in the summary
-which assumptions are untested.
+Pure helpers can be covered by the host-target tests. Host-backed behaviour can only be
+confirmed in a running Pumpkin server, so state which assumptions are untested.
 
 After finishing, summarize the files changed and ask the user whether to commit.

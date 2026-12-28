@@ -25,9 +25,9 @@ exists**.
 2. **`src/lib.rs`** — `LAYERS` is `Layer::ALL`, so there is usually nothing to change.
 
 3. **Behaviour**, if the layer needs any: implement `EventHandler<T>` in a module under
-   `src/events/`, implement `Event` beside it, and add one entry to the array in
-   `MineInAbyss::events`. Prefer one handler that covers all layers (as `LayerLeave` does) over
-   per-layer registration — see the `add-event` skill.
+   `src/events/`, implement `Event` beside it, add one awaited registration in
+   `MineInAbyss::events`, and add its name to `EVENTS`. Prefer one handler that covers all layers
+   (as `LayerLeave` does) over per-layer registration — see the `add-event` skill.
 
 ## Per-layer game rules
 
@@ -42,9 +42,8 @@ Self::Second => &[(GameRule::SpawnMonsters, GameRuleValue::Bool(false))],
 - `GameRule` / `GameRuleValue` come from `pumpkin_plugin_api` (re-exported at the root).
 - `GameRuleValue` is either `Int(i32)` or `Bool(bool)` — check `wit/game-rules.wit` for what a
   given rule expects.
-- **Minecraft difficulty is server-wide** and the plugin API has no setter
-  (`Server::get_difficulty` only reads). Express "peaceful" as game rules
-  (`spawn-monsters`, `natural-health-regeneration`), not as a difficulty call.
+- **Minecraft difficulty is server-wide** and the plugin API has no setter. Express "peaceful"
+  as game rules (`spawn-monsters`, `natural-health-regeneration`), not as a difficulty call.
 - Spell out every variant in the `match` rather than using `_`, so adding a layer forces a
   conscious decision about its rules.
 
@@ -54,8 +53,8 @@ Self::Second => &[(GameRule::SpawnMonsters, GameRuleValue::Bool(false))],
 - Never log with `println!` — use `tracing::{info, warn, error}`.
 - Names and colours belong to `Layer::name()` / `Layer::color()`, never to a second
   place that could drift from the enum.
-- `Layer::MIN_Y` / `Layer::MAX_Y` are shared by every layer: each layer is its own
-  full-height world. Do not add per-layer heights.
+- Transition boundaries come from each world's `get_min_y()` / `get_max_y()`; arrival heights
+  are derived by `Layer::entry_y()` / `Layer::exit_y()`. Do not add per-layer height constants.
 - Each layer world is a **hand-built map**. Do not assume ground at any coordinate, and
   never regenerate layer world data on startup.
 
@@ -64,16 +63,12 @@ Self::Second => &[(GameRule::SpawnMonsters, GameRuleValue::Bool(false))],
 Run `just validate` and `just doc`. The release build is required: debug builds fail to load in
 the Pumpkin runtime.
 
-A new layer also resizes anything fixed to the current count: `Layer::ALL` and `LAYERS` in
-`lib.rs` are both `[Layer; 8]` and must change length together. Grep for `[Layer; ` rather
-than trusting any doc.
+A new layer also resizes anything fixed to the current count: the array lengths of `Layer::ALL`
+in `layer.rs` and `LAYERS` in `lib.rs` must change together. Grep for `[Layer; ` rather than
+trusting any doc.
 
 Do not edit `AGENTS.md`, `GUIDE.md`, `ARCHITECTURE.md` or any other doc as part of this
 change — see the Documentation Rule in `AGENTS.md`.
 
-**A ninth layer touches the curse.** `Layer::curse()` is the depth index, and `MAX_STRAIN` in
-`src/events/curse.rs` is fixed at 6. Adding a layer below `Seventh` makes the deepest severity
-8, so raise `MAX_STRAIN` and add the matching arm to `inflict` in the same change — see the
-note in `ARCHITECTURE.md` and the `add-util` and `add-persistent-data` skills.
 
 After finishing, summarize the files changed and ask the user whether to commit.

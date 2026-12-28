@@ -11,15 +11,15 @@ pub(crate) trait Event {
     /// The priority the host calls this handler at.
     const PRIORITY: EventPriority = EventPriority::Normal;
 
-    /// Whether the host may call this handler off the main thread.
+    /// Whether the handler may edit the event.
     ///
-    /// The handlers here read and write the world, which is not thread-safe, so this is
-    /// `false` unless a handler never touches it.
+    /// `false` makes it notification-only: `EventRef::set` fails. A handler that edits the event
+    /// must override this with `true`. This does not control operating-system threading.
     const BLOCKING: bool = false;
 
     /// Registers this handler for the event named in its body.
     ///
-    /// It is `async` only because registering a command is; registering an event handler
-    /// itself hands back a handler id synchronously.
+    /// The signature matches the plugin's async registration flow;
+    /// `Context::register_event_handler` itself returns its handler id synchronously.
     async fn register(context: &Context);
 }

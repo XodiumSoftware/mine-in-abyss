@@ -15,26 +15,18 @@ handler) before writing anything. Event names and data shapes come from the crat
 not from memory.
 
 The plugin API is **async**: `EventHandler::handle` is `async`, receives an `EventRef`,
-and registration returns a handler id synchronously. The `Event` trait here is `async fn
-register` only because registering a command is awaited elsewhere; registering an event
-handler itself does not await.
+and registration returns a handler id synchronously. The local `Event` trait keeps an `async fn
+register` for the plugin's registration flow; registering an event handler itself does not await.
 
 ## Step 0 — Find the event
 
-1. Find the event module in the pinned API checkout:
+1. Find the event in the pinned crates.io package. Locate its manifest with `cargo metadata`,
+   then read `src/events.rs` beside that manifest. Each record type is re-exported flat from
+   `pumpkin_plugin_api::events` — e.g. `pumpkin_plugin_api::events::PlayerRespawnEvent`. The
+   record **is** the event: there is no separate `*EventData` type any more.
 
-    ```bash
-    ls ~/.cargo/git/checkouts/pumpkin-*/*/crates/pumpkin-plugin-api/src/events/
-    ```
-
-2. Read the event's kind in `events/kinds.rs`. It gives the record type and the path, both
-   re-exported flat from `pumpkin_plugin_api::events` — e.g.
-   `pumpkin_plugin_api::events::PlayerRespawnEvent`. The record **is** the event: there is
-   no separate `*EventData` type any more.
-
-3. Read the matching `record …-event` in `pumpkin-plugin-wit/v0.2/event.wit` for the fields,
-   and check whether it has a `cancelled` field — only then can the handler suppress the
-   action.
+2. Read the matching `record …-event` in the package's `wit/event.wit` for the fields, and check
+   whether it has a `cancelled` field — only then can the handler suppress the action.
 
 ## Implementation
 
@@ -85,15 +77,16 @@ handler itself does not await.
 - **Set `cancelled: true`** only to suppress the action: `let _ = event.set(Record {
   cancelled: true, ..data });` — see `layer_leave.rs` and `bed_spawn.rs`.
 - A handler registered with `BLOCKING = false` (a notification handler) cannot edit the
-  event: `set` fails with an access error. Every handler here is `BLOCKING = true`.
+  event: `set` fails with an access error. A handler that calls `set` must override the local
+  default and set `BLOCKING = true`.
 
 ## Defaults on `Event`
 
 - `PRIORITY` — `EventPriority::Normal`. Override only when the handler must run before or
   after another handler of the same event.
-- `BLOCKING` — `true` for handlers that touch the world or edit the event. The handlers here
-  read and write the world, which is not thread-safe, so keep it `true`; only a handler that
-  merely observes may set `false`.
+- `BLOCKING` — `false` for a notification-only handler. Set it to `true` when the handler edits
+  the event; it controls write access, not operating-system threading. Check the pinned API's
+  `Context::register_event_handler` documentation before changing it.
 
 There is no panic tail any more: `register_event_handler` returns the handler id directly and
 cannot fail.

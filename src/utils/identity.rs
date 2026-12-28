@@ -2,13 +2,12 @@
 //!
 //! Custom entities and items are vanilla ones wearing an identity: the API has no way to
 //! register a type, so an `Entity` or `ItemStack` is spawned from a plain vanilla base and an
-//! integer under [`PLUGIN_ID`] records which kind it is. That id space is shared between
-//! mobs, traders and items, and [`mark`]'s `id` argument is the only thing that distinguishes
-//! them.
+//! integer under [`PLUGIN_ID`] records which kind it is. Mobs and traders share the entity id
+//! space; items have their own key and id space.
 //!
 //! The two holders share this code because the marker format is one invariant, not two: a fix
-//! or a format change made in one place must reach the other. They differ only in the key, so a
-//! caller passes [`ENTITY_KEY`] or [`ITEM_KEY`] rather than this module guessing from the type.
+//! or a format change made in one place must reach the other. A caller passes [`ENTITY_KEY`] or
+//! [`ITEM_KEY`] to select the holder's id space.
 
 use pumpkin_plugin_api::persistent_data::PersistentDataHolder;
 

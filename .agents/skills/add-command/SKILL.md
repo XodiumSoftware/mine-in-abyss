@@ -36,7 +36,7 @@ awaits each `register` in turn. `register` is `async` because `Context::register
    `Name::register(context).await;` line to `MineInAbyss::commands`, plus its name to the
    `COMMANDS` const list. The logged count comes from `COMMANDS.len()`.
 
-## API facts verified against the pinned `pumpkin-plugin-api` git build
+## API facts verified against the pinned crates.io `pumpkin-plugin-api` release
 
 - `Command::new(&names, description)` takes `&[String]`.
 - `CommandNode::argument(name, &ArgumentType::String(StringType::SingleWord))`.

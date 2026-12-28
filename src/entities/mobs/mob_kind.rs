@@ -1,9 +1,8 @@
 //! One entry of the mob catalogue.
 //!
-//! The catalogue exists for one consumer — [`CreatureSpawn`](crate::events::creature_spawn),
-//! which decides which kind replaces a vanilla spawn in a layer — so an entry carries exactly
-//! what that decision reads and nothing more: where the kind may live, how it behaves, and the
-//! function that spawns it.
+//! The catalogue serves [`CreatureSpawn`](crate::events::creature_spawn), which decides which
+//! kind replaces a vanilla spawn, and `/abyss spawn`, which looks a kind up by name. An entry
+//! carries its display name, where the kind may live, how it behaves, and its spawn function.
 //!
 //! A kind states those on itself: `LAYERS` and `CATEGORY` are constants beside its `spawn`
 //! constructor, so the values are still written in one place even though the catalogue has to

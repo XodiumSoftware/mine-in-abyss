@@ -19,9 +19,6 @@ impl AbyssalSnailShell {
     ///
     /// The count is left alone: a shell is one thing, so the stack starts at one and no chain
     /// method contradicts it.
-    ///
-    /// Nothing calls this yet — the Snail's loot table lists the drop but the host cannot be
-    /// told to deliver it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
     pub(crate) async fn stack() -> ItemStack {
         ItemBuilder::of(2, "nautilus_shell")
             .name(TextComponent::text("Abyssal Snail Shell").color_rgb(rgb(0x78, 0x5F, 0x34)))

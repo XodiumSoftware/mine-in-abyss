@@ -10,7 +10,7 @@ use crate::entities::mobs::mob_category::MobCategory;
 use crate::layer::Layer;
 use crate::utils::rgb;
 
-/// A pale flyer that hunts players on the surface.
+/// A pale flyer that hunts players in the first layer.
 #[derive(Debug, Default, Clone, Copy)]
 pub(crate) struct ManToyer;
 

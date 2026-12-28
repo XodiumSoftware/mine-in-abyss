@@ -19,9 +19,6 @@ impl WoodcrierHorn {
     ///
     /// The count is left alone: one drop is one thing, so the stack starts at one and no chain
     /// method contradicts it.
-    ///
-    /// Nothing calls this yet — the drop table lists it but the host cannot be told to deliver
-    /// it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
     pub(crate) async fn stack() -> ItemStack {
         ItemBuilder::of(116, "bone")
             .name(TextComponent::text("Woodcrier Horn").color_rgb(rgb(0x9A, 0x1C, 0xAD)))

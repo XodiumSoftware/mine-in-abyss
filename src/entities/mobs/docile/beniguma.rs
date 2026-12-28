@@ -2,8 +2,8 @@
 //!
 //! Two parts are not obvious from the code below. The wolf's own goals are cleared first,
 //! because a spawned wolf would chase and bite a player and the category says it must not.
-//! And every stat but health is authored rather than wiki data: the wiki has no page for this
-//! kind, so those are vanilla-wolf figures set explicitly, to be tuned by playtesting.
+//! And every stat but health is authored rather than wiki data: the wiki records its health, so
+//! the remaining values are vanilla-wolf figures set explicitly, to be tuned by playtesting.
 
 use pumpkin_plugin_api::World;
 use pumpkin_plugin_api::text::TextComponent;
@@ -15,7 +15,7 @@ use crate::entities::mobs::mob_category::MobCategory;
 use crate::layer::Layer;
 use crate::utils::rgb;
 
-/// A docile wolf of the Top of the Abyss and the Forest of Temptation.
+/// A docile wolf of the Depths of the Abyss.
 #[derive(Debug, Default, Clone, Copy)]
 pub(crate) struct Beniguma;
 

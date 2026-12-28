@@ -19,9 +19,6 @@ impl Orthcoin {
     ///
     /// The count is left alone: a coin is one thing, so the stack starts at one and no chain
     /// method contradicts it. A kind that only makes sense as a single item gets that for free.
-    ///
-    /// Nothing calls this yet — there is no real source of items, so `mod items` carries
-    /// `#[expect(dead_code)]` — but the path is complete the moment something does.
     pub(crate) async fn stack() -> ItemStack {
         ItemBuilder::of(1, "gold_nugget")
             .name(TextComponent::text("Orthcoin").color_rgb(rgb(0xF0, 0xC4, 0x38)))

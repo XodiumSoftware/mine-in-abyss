@@ -30,16 +30,18 @@ runtime (a wasmtime locals limit in `handle-event`).
 
 | Task | Command |
 | ---- | ------- |
-| Local validation suite | `just validate` |
+| Local validation suite: lint, format check, tests, dependency audit, release build | `just validate` |
 | Dependency licenses, advisories, bans, sources | `just deps-audit` |
 | Lint, pedantic, warnings-as-errors | `just lint` |
+| Host-target unit tests | `just test` |
 | Format / check | `just fmt` / `just fmt-check` |
 | Build the release WASM | `just build` |
 | Build and deploy to `.server/plugins/` | `just build-copy` |
 | Generate rustdoc | `just doc` |
 
-The repo pins `wasm32-wasip3`. If that target is not installed, run raw `cargo` with
-`--target wasm32-wasip2` instead and say so.
+`rust-toolchain.toml` pins Rust `1.101.0` and `wasm32-wasip3`; rustup selects both in this
+checkout. `just test` auto-detects the host with `rustc --print host-tuple`, because the WASI
+plugin binaries cannot execute as local test binaries.
 
 Builds go through `sccache`, set as `rustc-wrapper` in `.cargo/config.toml`. It caches
 `cargo build`, `cargo clippy` and `cargo test` across `cargo clean` and new worktrees;
@@ -76,12 +78,12 @@ These are the rules a change is most likely to break silently.
 
 **Layers.** `Layer` (in `layer.rs`) owns every per-layer fact: id, world name, name, palette,
 `next`/`prev`, `index`, `curse`, `game_rules`, `entry_y`/`exit_y`. There is no layer trait and
-no per-layer module. Per-layer **data** is a `const fn` with a `match` on the variant;
-per-layer **behaviour** belongs in the event handler that matches on the layer.
+no per-layer module. Per-layer **data** belongs in methods on `Layer`; per-layer **behaviour**
+belongs in the event handler that matches on the layer.
 
-**Transitions.** `LayerLeave` compares a move against `Layer::MIN_Y` (`-64`, the world floor)
-and `Layer::MAX_Y` (`320`). Below the floor → next layer at `entry_y()`; above the ceiling →
-previous layer at `exit_y()`. X/Z are preserved. **Transitions are one-shot**: `utils::
+**Transitions.** `LayerLeave` compares a move against the current world's `get_min_y()` and
+`get_max_y()` bounds. Below the floor → next layer at `entry_y()`; above the ceiling → previous
+layer at `exit_y()`. X/Z are preserved. **Transitions are one-shot**: `utils::
 begin_transition` latches a player and `LayerJoin` releases it on the world change — not
 immediately after the teleport, or the following moves re-trigger. The latch is deliberately
 not persistent.
@@ -90,34 +92,35 @@ not persistent.
 records the destination Y and `LayerLeave` consumes it once.
 
 **Fall damage.** A world change resets `get_fall_distance`, so a descent carries its distance
-one layer via `utils::carry_fall`. `FallDamage` adds it until the player passes `MIN_Y`. Damage
-is never applied directly, so water and feather falling keep working. Only one layer is
+one layer via `utils::carry_fall`. `FallDamage` adds it until the player passes the world floor.
+Damage is never applied directly, so water and feather falling keep working. Only one layer is
 carried. A teleport or respawn clears the carry.
 
-**Curses and spawns.** Ascending adds to a persistent strain byte; reaching `Orth` or
-respawning cures it; strain 6 is fatal. Beds cannot set a spawn point (`BedSpawn` cancels
-unless `forced`, which is how `/spawnpoint` works). Death returns the player to `Orth`'s spawn,
+**Curses and spawns.** Ascending adds the destination layer's depth index to a persistent strain
+integer; reaching `Orth` or respawning cures it; total strain 6 is fatal. Beds cannot set a spawn
+point (`BedSpawn` cancels unless `forced`, which is how `/spawnpoint` works). Death returns the player to `Orth`'s spawn,
 and `LayerRespawn` must supply the world itself.
 
-**Creative, spectator and dead players are skipped** by every transition handler.
+**Creative, spectator and dead players are skipped** by the movement-driven transition and fall
+handlers.
 
 **Custom entities are vanilla entities wearing an identity.** `EntityType` is a closed enum, so
 nothing can be registered; an item has **no type enum at all** — a stack is built from a plain
-registry key such as `"gold_nugget"`. The identity is a signed byte in the entity's or stack's
-own persistent data under `PLUGIN_ID`. A kind is a **plain constructor**, not a trait impl —
+registry key such as `"gold_nugget"`. The identity is a `u8` stored as an NBT integer in the
+entity's or stack's own persistent data under `PLUGIN_ID`. A kind is a **plain constructor**, not
+a trait impl —
 `EntityBuilder::of(id, base).name(..).apply(..).build(world, pos).await`. Spawning and item
 building are `async`: a `spawn`/`stack` returns a future the caller awaits.
 
-- The byte space is shared between mobs, traders and items. **Ids are permanent once shipped**;
-  a new kind takes the next free number.
-- Mobs hold `1`–`65`, traders `66`–`101`, items `1`–`124`. Check the tables in the source
-  before claiming a number — the catalogues are `mob_kinds()` in `lib.rs` and the item folders.
+- **Ids are permanent once shipped**; a new kind takes the next free number in its own id space.
+  Mobs and traders share the entity key; items use a separate item key. Check the constructors
+  and catalogues in the source before claiming a number.
 - Attributes go through `set_attribute_base`, and raising `MaxHealth` means raising
   `set_health` to match.
 
 **Mob AI.** `mob_kinds()` is the only spawn table: `CreatureSpawn` cancels a natural vanilla
 spawn in a layer world and spawns a kind whose `LAYERS` lists that layer. `Sixth` and `Seventh`
-list no kinds, so they contain no mobs at all. Entities cannot change layers, so a mob lives
+list no kinds, so they have no natural custom-mob spawns. Entities cannot change layers, so a mob lives
 and dies where it spawned.
 
 - Goals come from `BuiltinAiGoal` via `entity.as_mob()`. A vanilla base type arrives with its
@@ -147,8 +150,10 @@ and there is no setter for offers. Do not invent a trade table elsewhere; the wi
 
 ## Testing
 
-The project has no unit tests. Integration testing is a release build loaded into a Pumpkin
-server. If you cannot run validation, say so rather than claiming it passed.
+`just test` runs the host-target unit tests for layers, catalogues and fall-boundary logic, and
+is part of `just validate`. Integration testing is a release build loaded into a Pumpkin server.
+CI runs the host tests as its own job and gates the nightly release on lint, tests and the
+release build. If you cannot run validation, say so rather than claiming it passed.
 
 ## Skills
 

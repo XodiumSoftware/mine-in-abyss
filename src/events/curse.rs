@@ -1,8 +1,8 @@
 //! The Curse of the Abyss.
 //!
-//! Ascending out of a layer inflicts symptoms that worsen with how deep the player
-//! climbed from: a brief nausea near the surface, up to death from the Final
-//! Maelstrom.
+//! Ascending inflicts symptoms based on the destination layer's depth: no added strain when
+//! returning to the surface, up to death when climbing from the Final Maelstrom into the Capital
+//! of the Unreturned.
 //!
 //! The curse is **cumulative**: each ascent adds strain rather than replacing the
 //! previous symptoms, so climbing back up from several layers is worse than climbing
@@ -23,11 +23,8 @@ const STRAIN_KEY: &str = "curse";
 
 /// Highest strain a player can carry.
 ///
-/// Matches the deepest layer's [`Layer::curse`] severity, so strain saturates
-/// at the fatal tier rather than growing without bound. This is an invariant, not a
-/// coincidence: [`inflict`] ends in a catch-all arm, so the cap is what keeps strain inside
-/// the range the ladder is written for. Add a layer deeper than `Seventh` and this has to
-/// rise with it, together with an arm in [`inflict`].
+/// The fatal tier starts at 6, and [`apply`] saturates at this value. A larger
+/// [`Layer::curse`] value therefore has no additional effect and needs no extra [`inflict`] arm.
 const MAX_STRAIN: u8 = 6;
 
 /// Builds a status effect instance, showing particles and icon by default.
@@ -62,7 +59,7 @@ async fn store(player: &Player, strain: u8) {
     }
 }
 
-/// Applies the Curse of the Abyss to `player` after ascending out of `from`.
+/// Applies the Curse of the Abyss to `player` using `from`'s severity.
 ///
 /// The severity comes from [`Layer::curse`], so it scales with depth without a
 /// table to keep in sync. It is added to the player's accumulated strain, which is

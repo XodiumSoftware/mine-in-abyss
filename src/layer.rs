@@ -98,10 +98,9 @@ impl Layer {
     ///
     /// Applied by [`Worlds::setup`](crate::Worlds::setup) whenever the world is created or
     /// re-attached, so the rules win over whatever the world folder was saved with. This is
-    /// per-world state: Minecraft's *difficulty* is a single server-wide setting
-    /// (`Server::set_difficulty` broadcasts it to every world), so it cannot make one layer
-    /// peaceful while another stays hostile. `SpawnMonsters` expresses the peaceful layers
-    /// without touching damage or hunger in the layers below.
+    /// per-world state: Minecraft's *difficulty* is server-wide and the pinned API exposes no
+    /// setter, so it cannot make one layer peaceful while another stays hostile. `SpawnMonsters`
+    /// expresses the peaceful layers without touching damage or hunger in the layers below.
     #[must_use]
     pub const fn game_rules(self) -> &'static [(GameRule, GameRuleValue)] {
         match self {
@@ -179,12 +178,11 @@ impl Layer {
         min_y + 1.0
     }
 
-    /// Returns the severity of the Curse of the Abyss when ascending out of this layer,
-    /// from 0 (no ill effect) to 7 (fatal) — the value is the layer's depth index.
+    /// Returns the severity of the Curse of the Abyss applied when ascending into this layer,
+    /// from 0 (no added strain) to 7 (fatal after saturation) — the value is the depth index.
     ///
-    /// Derived from the layer's depth so it can never drift from the enum order. Because it is
-    /// the index, the deepest layer returns a severity above the cap the curse applies to a
-    /// player, which is what makes climbing out of `Seventh` fatal on its own.
+    /// Derived from the layer's depth so it cannot drift from the enum order. Values above the
+    /// curse's strain cap saturate at its fatal tier when applied.
     #[must_use]
     pub fn curse(self) -> u8 {
         u8::try_from(self.index()).unwrap_or(u8::MAX)

@@ -19,9 +19,6 @@ impl PotHead {
     ///
     /// The count is left alone: one head is one thing, so the stack starts at one and no chain
     /// method contradicts it.
-    ///
-    /// Nothing calls this yet — no trade can be delivered, so `mod items` carries
-    /// `#[expect(dead_code)]` for the whole tree.
     pub(crate) async fn stack() -> ItemStack {
         ItemBuilder::of(123, "carved_pumpkin")
             .name(TextComponent::text("Pot Head").color_rgb(rgb(0xD3, 0x7A, 0x34)))

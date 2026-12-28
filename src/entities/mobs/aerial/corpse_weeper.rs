@@ -10,7 +10,7 @@ use crate::entities::mobs::mob_category::MobCategory;
 use crate::layer::Layer;
 use crate::utils::rgb;
 
-/// A creature that moves through open air, met in the first layer.
+/// A creature that moves through open air, met in the second layer.
 #[derive(Debug, Default, Clone, Copy)]
 pub(crate) struct CorpseWeeper;
 

@@ -16,13 +16,13 @@ graph TD
     A1 -->|"fall below -64"| B["Second"]
     B --> C["Third"] --> D["Fourth"] --> E["Fifth"] --> F["Sixth"] --> G["Seventh"]
     G -->|"nothing below"| H["vanilla void damage"]
-    G -->|"curse +7"| F -->|"curse +6"| E -->|"curse +5"| D
-    D -->|"curse +4"| C -->|"curse +3"| B -->|"curse +2"| A1 -->|"curse +1"| A
+    G -->|"curse +6"| F -->|"curse +5"| E -->|"curse +4"| D
+    D -->|"curse +3"| C -->|"curse +2"| B -->|"curse +1"| A1 -->|"curse +0"| A
     A -->|"nothing above"| I["nowhere to go"]
 ```
 
-Ascending adds the layer's depth index to a cumulative strain that saturates at 6, so leaving
-`Seventh` is always fatal on its own.
+Ascending adds the destination layer's depth index to a cumulative strain that saturates at 6,
+so leaving `Seventh` for `Sixth` is always fatal on its own.
 
 ## Startup and layers
 
@@ -78,9 +78,9 @@ teleport or respawn clears the carry.
 ## The Curse of the Abyss
 
 Strain is namespaced NBT on the player, so it survives a relog and only reaching `Orth` or
-dying clears it. The death tier is `6 or more` rather than exactly 6, so `MAX_STRAIN` must stay
-at the deepest value `Layer::curse()` can return. Raising it means adding matching arms to
-`inflict` in the same change. `/abyss` teleports without adding strain.
+dying clears it. The death tier is `6 or more` rather than exactly 6, and `apply` saturates at
+`MAX_STRAIN`; a deeper `Layer::curse()` value therefore still lands on the same fatal tier.
+`/abyss` teleports without adding strain.
 
 ## Spawns and respawning
 
@@ -89,14 +89,16 @@ at the deepest value `Layer::curse()` can return. Raising it means adding matchi
   (which is how `/spawnpoint` works) or is clearing the point.
 - **Death returns to `Orth`'s spawn.** `PlayerRespawnEvent` is not cancellable and fires after
   the host resolved a destination, so `LayerRespawn` moves the player again afterwards — and
-  must supply the world, because outside `First` the host falls back to the Overworld
+  must supply the world, because outside `Orth` the host falls back to the Overworld
   dimension's spawn.
 
 ## Commands
 
-`/abyss <layer> [player]` (alias `/mia`) is the only command; a player running it is always
-the one moved. Tab-completion is implemented but disabled behind `cfg(any())`: attaching it
-makes the host panic on the first suggestion request. Details are in `src/commands/abyss.rs`.
+`/abyss <layer> [player]` (alias `/mia`) is the layer-teleport form; a player running it is
+always the one moved. `/abyss item <item>` gives a custom item, and `/abyss spawn <entity>`
+spawns a custom mob or trader; both require a player sender. Layer tab-completion is implemented
+but disabled behind `cfg(any())`: attaching it makes the host panic on the first suggestion
+request. Details are in `src/commands/abyss.rs`.
 
 ## Known constraints
 

@@ -10,7 +10,7 @@ use crate::entities::mobs::mob_category::MobCategory;
 use crate::layer::Layer;
 use crate::utils::rgb;
 
-/// A peaceful creature that only fights when provoked, met in the first layer.
+/// A peaceful creature that only fights when provoked, met in the second layer.
 #[derive(Debug, Default, Clone, Copy)]
 pub(crate) struct Chimokami;
 

@@ -11,8 +11,8 @@ use strum::{EnumIter, IntoStaticStr};
 /// A separate type from [`EntityType`](pumpkin_plugin_api::wit::pumpkin::plugin::entity_types::EntityType),
 /// which only says *what shape* a mob is: a wolf and a zombie are both spawned as vanilla
 /// types, but one is [`MobCategory::Passive`] and the other [`MobCategory::Hostile`]. The
-/// category is what a spawn rule, a difficulty tweak or a bestiary entry reads when the vanilla
-/// type is not the question.
+/// category supplies shared AI goals and pathfinding when the vanilla type is not the
+/// question.
 ///
 /// Its `id()` is a fixed `snake_case` spelling rather than the variant name, so `"passive"`
 /// stays readable in a command argument, a data file or a log line, the same way
@@ -63,13 +63,8 @@ impl MobCategory {
     /// A spawned vanilla type arrives with its own goals, so they are cleared first: a wolf
     /// would hunt and a phantom would swoop whatever the category promises. What the
     /// category then adds is the small set of [`BuiltinAiGoal`]s that express its disposition.
-    /// **Custom goals are unreachable** — the registry behind `add_custom_ai_goal` is
-    /// `pub(crate)` — so this is the whole vocabulary available.
-    ///
-    /// A hostile kind gets no melee goal here: `zombie_attack`, `blaze_attack` and
-    /// `creeper_ignite` are specific to the vanilla types that read them, and the base type
-    /// already brings its own attack. What is added is the awareness the cleared set took
-    /// away, so it still notices and closes on a player.
+    /// Custom goals are also available through `ai::register_ai_goal` and
+    /// `Mob::add_custom_ai_goal`; this shared pass uses built-ins.
     ///
     /// This is `async` only because clearing the vanilla goals is.
     pub(crate) async fn apply_ai(self, entity: &Entity) {
@@ -103,9 +98,9 @@ impl MobCategory {
 
     /// Keeps a land kind out of terrain it should not walk into.
     ///
-    /// Only `Docile` and `Passive` are tuned, since those are the kinds that flee and wander
-    /// across open ground; a hostile kind is chasing, and an aquatic or aerial one does not
-    /// path over fire at all. The values are relative costs, not distances, so they say
+    /// This extra avoidance pass covers only `Docile` and `Passive`, since those kinds flee and
+    /// wander across open ground. `Hostile` receives its separate `DangerFire` cost in
+    /// [`apply_ai`](Self::apply_ai). The values are relative costs, not distances, so they say
     /// "avoid" rather than "forbidden" and are a starting guess to tune in play.
     fn apply_pathfinding(self, mob: &Mob) {
         if !matches!(self, Self::Passive | Self::Docile) {

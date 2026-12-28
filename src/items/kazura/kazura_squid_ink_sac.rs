@@ -19,9 +19,6 @@ impl KazuraSquidInkSac {
     ///
     /// The count is left alone: one drop is one thing, so the stack starts at one and no chain
     /// method contradicts it.
-    ///
-    /// Nothing calls this yet — the drop table lists it but the host cannot be told to deliver
-    /// it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
     pub(crate) async fn stack() -> ItemStack {
         ItemBuilder::of(51, "ink_sac")
             .name(TextComponent::text("Kazura Squid Ink Sac").color_rgb(rgb(0xA9, 0xCC, 0xCA)))

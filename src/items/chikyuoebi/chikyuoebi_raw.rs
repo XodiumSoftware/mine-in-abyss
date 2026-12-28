@@ -19,9 +19,6 @@ impl ChikyuoebiRaw {
     ///
     /// The count is left alone: one drop is one thing, so the stack starts at one and no chain
     /// method contradicts it.
-    ///
-    /// Nothing calls this yet — the drop table lists it but the host cannot be told to deliver
-    /// it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
     pub(crate) async fn stack() -> ItemStack {
         ItemBuilder::of(11, "salmon")
             .name(TextComponent::text("Chikyuoebi Raw").color_rgb(rgb(0x64, 0x99, 0x84)))

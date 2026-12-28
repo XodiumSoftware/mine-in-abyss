@@ -32,7 +32,7 @@
 
 ## Overview
 
-`mine-in-abyss` is a [WASM](https://webassembly.org/) plugin for the [Pumpkin](https://github.com/Pumpkin-MC/Pumpkin) Minecraft server, written in Rust. It recreates the world and systems of _**Made in Abyss**_ in Minecraft through a modular, config-driven system.
+`mine-in-abyss` is a [WASM](https://webassembly.org/) plugin for the [Pumpkin](https://github.com/Pumpkin-MC/Pumpkin) Minecraft server, written in Rust. It recreates _**Made in Abyss**_ with a separate world for each layer, transitions between them, the Curse of the Abyss, and custom creatures and items.
 
 <p align="right"><a href="#readme-top">▲</a></p>
 

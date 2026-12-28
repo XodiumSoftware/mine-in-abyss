@@ -20,9 +20,6 @@ impl AbyssalSnailGunk {
     /// The count is left alone even though the Snail drops one or two: the drop table's `1-2`
     /// is how many stacks the host should hand out, not how many one stack holds. A caller that
     /// wants a pair builds one stack per item, as it would for any other kind.
-    ///
-    /// Nothing calls this yet — the Snail's loot table lists the drop but the host cannot be
-    /// told to deliver it — so `mod items` carries `#[expect(dead_code)]` for the whole tree.
     pub(crate) async fn stack() -> ItemStack {
         ItemBuilder::of(3, "slime_ball")
             .name(TextComponent::text("Abyssal Snail Gunk").color_rgb(rgb(0x78, 0x5F, 0x34)))

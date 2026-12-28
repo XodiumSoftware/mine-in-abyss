@@ -2,22 +2,25 @@
 //!
 //! Moves a player into any layer of the Abyss directly, without ascending through the Abyss in
 //! between, so the Curse of the Abyss is never inflicted. `item` gives the sender one custom
-//! item, so the item path can be exercised before anything else produces one.
+//! item, so the item path can be exercised before anything else produces one. `spawn` places a
+//! custom mob or trader near the sender.
 //!
 //! # Usage
 //!
 //! ```text
 //! /abyss <layer> [player]
 //! /abyss item <item>
+//! /abyss spawn <entity>
 //! ```
 //!
 //! - `<layer>` — `orth`, `first` … `seventh`, or `1` … `8`, case-insensitive
 //! - `[player]` — who to move; only used when the command comes from **console**, since a
 //!   player sender is always moved themselves
 //! - `<item>` — a custom item's display name, case-insensitive, e.g. `beniguma fur`
+//! - `<entity>` — a custom mob or trader's display name, case-insensitive
 //!
-//! Tab-completion is implemented but disabled, for the same reason for both arguments: the
-//! Pumpkin host panics on any suggestion request (see [`LayerSuggestions`]).
+//! Layer tab-completion is implemented but disabled: the Pumpkin host panics on any suggestion
+//! request (see [`LayerSuggestions`]).
 //!
 //! # Permissions
 //!
@@ -205,14 +208,14 @@ async fn give(sender: &CommandSender, name: &str) -> i32 {
     1
 }
 
-/// Spawns a mob or trader named `name` in front of the sender.
+/// Spawns a mob or trader named `name` near the sender.
 ///
 /// Mobs come from [`mob_kinds`](crate::mob_kinds), which already knows every kind, and
-/// traders from their own table, since they have no catalogue. A mob kind's `LAYERS` is not
+/// traders from their own catalogue. A mob kind's `LAYERS` is not
 /// consulted: this places one wherever the sender stands, deliberately, the way a spawn egg
 /// or `/summon` would — the layer list only gates the natural spawn rule.
 ///
-/// The entity is placed two blocks in front of the sender's facing, so it does not appear
+/// The entity is placed two blocks along both +X and +Z from the sender, so it does not appear
 /// inside them.
 async fn spawn(sender: &CommandSender, name: &str) -> i32 {
     let Some(player) = sender.as_player() else {
@@ -258,8 +261,8 @@ fn mob_names() -> Vec<&'static str> {
 /// **Disabled.** Attaching this with `CommandNode::suggest` makes the server panic on the
 /// first tab-completion request: Pumpkin's host calls `block_in_place` from the
 /// `Simulation` thread, which has no Tokio reactor, and panics before the plugin is
-/// reached. The handler is kept, gated behind `cfg(any())` — which is never true — so it
-/// still compiles as part of `cargo check`; enabling it means restoring the
+/// reached. The handler is kept behind `cfg(any())` — which is never true — as a reference for
+/// re-enabling it; the gated code is excluded from compilation. Enabling it means restoring the
 /// `.suggest(LayerSuggestions)` calls in [`Abyss`]'s `register` and dropping the gates.
 #[cfg(any())]
 #[derive(Debug, Default, Clone, Copy)]

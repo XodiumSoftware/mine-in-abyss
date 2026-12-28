@@ -49,12 +49,18 @@ Run the CI suite before pushing:
 
 ```bash
 just validate
-just test
 ```
 
-`just validate` runs pedantic clippy for `wasm32-wasip3`, formats the tree, and builds the release WASM into `.server/plugins/`; `just test` runs the host-target unit tests. The debug profile does not load in the Pumpkin runtime, so never verify with a debug build.
+`just validate` runs pedantic clippy for `wasm32-wasip3`, checks formatting, runs the host-target
+unit tests and dependency audit, and builds the release WASM under
+`target/wasm32-wasip3/release/`. The debug profile does not load in the Pumpkin runtime, so never
+verify with a debug build.
 
-CI runs `cargo clippy --all-targets --all-features --target wasm32-wasip3 -- -W clippy::pedantic -D warnings`, `cargo fmt --all -- --check`, and a release `wasm32-wasip3` build. There is no integration harness: a behavioural change is only fully verified by loading the release WASM into a Pumpkin server. If that was not done, leave the integration box unchecked and say so.
+CI runs the same lint, formatting and dependency checks, a separate host-test job, and a release
+`wasm32-wasip3` build. Pushes to `main` publish the nightly release only after the lint, test and
+build jobs pass. There is no integration harness: a behavioural change is only fully verified by
+loading the release WASM into a Pumpkin server. If that was not done, leave the integration box
+unchecked and say so.
 
 ## Workflow
 
@@ -66,7 +72,7 @@ CI runs `cargo clippy --all-targets --all-features --target wasm32-wasip3 -- -W 
    git --no-pager log --oneline origin/main..HEAD
    ```
 
-3. Run `just validate` and `just test`.
+3. Run `just validate`.
 4. Commit any remaining work on the branch, then push:
 
    ```bash

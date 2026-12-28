@@ -8,10 +8,10 @@ description: Adds per-player or per-world state to mine-in-abyss, choosing betwe
 The plugin keeps two kinds of state, and picking the wrong one fails silently. **Answer this
 first: must the value survive a server restart?**
 
-| Answer  | Where it goes                                        | Examples                                        |
-| ------- | ---------------------------------------------------- | ----------------------------------------------- |
-| **Yes** | Player NBT via `PersistentDataHolder`                | `curse` strain (`src/events/curse.rs`)          |
-| **No**  | A `thread_local!` inside a module under `src/utils/` | `TRANSITING`, `TELEPORTED`, `FALL_CARRY`        |
+| Answer  | Where it goes                                        | Examples                                             |
+| ------- | ---------------------------------------------------- | ---------------------------------------------------- |
+| **Yes** | Player NBT via `PersistentDataHolder`                | `curse` strain integer (`src/events/curse.rs`)       |
+| **No**  | A `thread_local!` inside a module under `src/utils/` | `TRANSITING`, `TELEPORTED`, `FALL_CARRY`             |
 
 Getting this backwards is the whole reason this skill exists:
 
@@ -34,30 +34,31 @@ names in a `thread_local`, not player handles.
 
     ```rust
     const STRAIN_KEY: &str = "curse";
-    player.set_byte(PLUGIN_ID, STRAIN_KEY, value);
+    player.set_int(PLUGIN_ID, STRAIN_KEY, i32::from(value)).await;
     ```
 
-    The marker helpers for mobs and items use the same mechanism under the keys `"mob"` and
-    `"item"`, so those keys are taken.
+    The marker helpers for mobs, traders and items use the same mechanism under the keys
+    `"entity"` and `"item"`, so those keys are taken.
 
 2. Use the typed helpers on `PersistentDataHolder` — `set_string`/`get_string`, `set_int`/
    `get_int`, `set_long`/`get_long`, `set_short`, `set_byte`, `set_bool`, `set_float`,
-   `set_double`, and the `*_array` variants. Every one takes `(namespace, key, ..)`.
+   `set_double`, and the `*_array` variants. Every one takes `(namespace, key, ..)` and is
+   `async`, so reads and writes must be awaited.
 
-3. **`set_custom_data` takes an `NbtTree`, which cannot be built from Rust** — it is an opaque
-   handle with no constructor. The typed helpers exist precisely so you never need it; do not
-   design around building a compound.
+3. **`set_custom_data` is available for raw trees.** `NbtTree` is a plain record, and the API
+   provides constructors including `int_tree`, `string_tree` and `byte_tree`. Prefer the typed
+   helpers for a single value; they call the same async raw-data route.
 
-4. **Mind the integer width.** NBT `Byte` is `i8`, so a `u8` domain needs conversion in both
-   directions — `curse.rs` does `u8::try_from(..)` on read and `i8::try_from(..)` on write, and
-   a value that does not fit is silently not written. Prefer `set_long`/`get_long` for a wide
-   counter rather than squeezing it into a byte.
+4. **Choose the NBT integer width deliberately.** `curse.rs` stores its `u8` strain with
+   `set_int`, reads it with `get_int`, and converts with `u8::try_from(..)` on read and
+   `i32::from(..)` on write. Use `set_byte` only for an actual NBT byte (`i8`), and a wider
+   helper for a wider counter.
 
 5. **Clear by removing, not by writing zero**, so absent and "zero" are the same state:
 
     ```rust
     if strain == 0 {
-        player.remove_custom_data(PLUGIN_ID, STRAIN_KEY);
+        player.remove_custom_data(PLUGIN_ID, STRAIN_KEY).await;
     }
     ```
 
@@ -97,8 +98,8 @@ names in a `thread_local`, not player handles.
 
 ## Verification
 
-Run `just validate` (lint + fmt-check + release build) and `just doc`. The release build is
-required: debug builds fail to load in the Pumpkin runtime.
+Run `just validate` (lint, fmt-check, host tests, dependency audit and release build) and
+`just doc`. The release build is required: debug builds fail to load in the Pumpkin runtime.
 
 State behaviour needs a live server: restart to confirm persistence, and relog to confirm it
 survives a disconnect. Say in the summary which of the two you checked, and state clearly when

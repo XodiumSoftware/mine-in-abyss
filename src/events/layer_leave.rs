@@ -6,8 +6,7 @@
 //! A transition is **one-shot**: the move event fires on every movement, so a latch
 //! prevents a player standing inside the void or ceiling band from being teleported (and
 //! cursed) again and again. The latch is taken here and released by
-//! [`LayerJoin`](super::layer_join) once the world change lands, so only a transition that
-//! starts but cannot finish releases it here.
+//! [`LayerJoin`](super::layer_join) once the world change lands.
 //!
 //! A successful transition also **cancels** the move event: the teleport has already
 //! placed the player, and the original move describes a position inside the band of the

@@ -26,8 +26,8 @@ pub(crate) fn begin_transition(player: &Player) -> bool {
     TRANSITING.with(|set| set.borrow_mut().insert(key(player)))
 }
 
-/// Releases `player`'s latch. Called by `LayerLeave` for an attempt it could not finish, and
-/// by `LayerJoin` on the world change, which is what ends a successful transition.
+/// Releases `player`'s latch. `LayerJoin` calls this on the world change, ending a successful
+/// transition.
 pub(crate) fn end_transition(player: &Player) {
     TRANSITING.with(|set| set.borrow_mut().remove(&key(player)));
 }

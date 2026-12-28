@@ -16,8 +16,8 @@ mod commands {
 /// The plugin's own entities, built on top of the vanilla ones.
 ///
 /// An entity here is a vanilla entity wearing an identity: a base type, a name, attributes and
-/// a marker in its persistent data. Each kind declares its own `LAYERS` and `CATEGORY` beside
-/// its `spawn`, and mobs are filed one folder per [`MobCategory`].
+/// a marker in its persistent data. Each mob kind declares its own `LAYERS` and `CATEGORY`
+/// beside its `spawn`, and mobs are filed one folder per [`MobCategory`].
 mod entities {
     pub(crate) mod entity_builder;
 
@@ -161,16 +161,14 @@ mod entities {
 ///
 /// Like a custom mob, a custom item is a vanilla item wearing an identity: a base item, a
 /// visible name, whatever the kind's constructor sets, and a marker in the stack's own
-/// persistent data. `item_builder` is the chainable builder and where that marker is written
-/// and read back; `orthcoin` is the worked example, an inherent `stack()` rather than a trait
-/// impl — see `item_builder` for why there is no trait.
+/// persistent data. `item_builder` is the chainable builder; `utils::identity` owns the marker
+/// format and reads it back. `orthcoin` is the worked example, an inherent `stack()` rather than
+/// a trait impl — see `item_builder` for why there is no trait.
 ///
-/// Every other kind is a drop of a creature of the Abyss, filed in a folder named after the
-/// creature that leaves it behind — `abyssal_snail/abyssal_snail_gunk.rs`, and so on — so a
-/// creature's drops sit together the way its mob kind does under `entities/mobs`. A drop's name
-/// colour is its mob's, so a stack reads as belonging to the creature it came from. Ids run
-/// from `2` upward in the order the catalogue below lists them — the number space is shared
-/// with the mobs' and must not repeat.
+/// Creature drops are filed in a folder named after their creature —
+/// `abyssal_snail/abyssal_snail_gunk.rs`, and so on — so a creature's drops sit together the way
+/// its mob kind does under `entities/mobs`. A drop's name colour is its mob's, so a stack reads
+/// as belonging to the creature it came from. Trader-specific heads are grouped by trader.
 ///
 /// `item_builder` and `orthcoin` stay at the root: the builder is machinery rather than a
 /// creature's drop, and a coin of Orth belongs to the city, not to a mob. A drop two creatures
@@ -446,10 +444,10 @@ mod world {
 /// Small helpers shared across the plugin, split by what each module owns.
 ///
 /// The three `thread_local` records a transition needs are each a module of their own, so
-/// the state and the functions that maintain it cannot drift apart. Every submodule is
-/// re-exported here, so a caller writes `use crate::utils::{carry_fall, layer_of};` and
-/// does not have to know which file a helper ended up in; reach for `utils::fall::…`
-/// directly only when the grouping is what you are looking for.
+/// the state and the functions that maintain it cannot drift apart. Helpers intended for callers
+/// are re-exported here, so a caller writes `use crate::utils::{carry_fall, layer_of};` and
+/// does not have to know which file a helper ended up in; `general` and `identity` remain
+/// module-qualified for internal machinery.
 mod utils {
     pub(crate) mod fall;
     pub(crate) mod general;

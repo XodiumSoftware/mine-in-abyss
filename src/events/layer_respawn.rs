@@ -30,7 +30,7 @@ use crate::events::event::Event;
 use crate::layer::Layer;
 use crate::utils::{clear_fall, world_for};
 
-/// Returns a respawning player to `First`'s world spawn.
+/// Returns a respawning player to `Orth`'s world spawn.
 #[derive(Debug, Default, Clone, Copy)]
 pub(crate) struct LayerRespawn;
 

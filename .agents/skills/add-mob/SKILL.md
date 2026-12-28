@@ -1,25 +1,27 @@
 ---
 name: add-mob
-description: Adds a custom mob to mine-in-abyss by writing a MobKind impl in the folder for its category and adding it to the mob_kinds catalogue.
+description: Adds a custom mob to mine-in-abyss by writing a spawn constructor in its category folder and adding it to the mob_kinds catalogue.
 ---
 
 # Add a Mob
 
 A custom mob **is a vanilla mob wearing an identity**. `EntityType` is a closed enum and the
 plugin WIT has no registration call, so there is no way to add a new entity type, model,
-texture or hitbox. What makes a mob "custom" is a `u8` marker in its own persistent data,
-written by [`EntityBuilder::build`](../../../src/entities/entity_builder.rs) and read by `id_of`.
+texture or hitbox. What makes a mob "custom" is a `u8` id stored as an NBT integer in its own
+persistent data, written by [`EntityBuilder::build`](../../../src/entities/entity_builder.rs)
+and read by `utils::identity::id_of`.
 
 For items, use the `add-item` skill instead — same idea, a different marker key.
 
 **Discover, don't assume.** Read these before writing anything:
 
-1. `src/entities/entity_builder.rs` — the `EntityBuilder` **struct**, `mark`/`id_of`.
-2. `src/entities/mobs/mob_kind.rs` — `MobKind`, the catalogue entry and `spawns_in`.
-3. `src/entities/mobs/mob_category.rs` — `MobCategory`.
-4. `src/entities/mobs/docile/beniguma.rs` — the worked example; copy its structure.
-5. The `mod entities` block **and** `mob_kinds()` in `src/lib.rs`.
-6. The existing mob folders, to find the next free id.
+1. `src/entities/entity_builder.rs` — the `EntityBuilder` **struct** and spawn future.
+2. `src/utils/identity.rs` — the shared `mark`/`id_of` helpers.
+3. `src/entities/mobs/mob_kind.rs` — `MobKind`, the catalogue entry and `spawns_in`.
+4. `src/entities/mobs/mob_category.rs` — `MobCategory`.
+5. `src/entities/mobs/docile/beniguma.rs` — the worked example; copy its structure.
+6. The `mod entities` block **and** `mob_kinds()` in `src/lib.rs`.
+7. The existing mob folders, to find the next free id.
 
 ## Step 0 — Pick the five values
 
@@ -32,9 +34,9 @@ For items, use the `add-item` skill instead — same idea, a different marker ke
 | `LAYERS`   | Which layers it may spawn in. **There is no default — a kind must state this.**       |
 
 **Ids are permanent once shipped.** They are what tells two kinds on the same base type apart,
-so a removed kind's number is not reclaimed. The id must fit in `i8` — `mark` silently writes
-nothing above `127`. The byte space is **shared with the traders** in
-`src/entities/villagers/`, so a mob id must not collide with one of theirs either.
+so a removed kind's number is not reclaimed. The constructor takes a `u8`, which `mark` stores
+as an NBT integer; the old signed-byte limit does not apply. The entity id space is **shared
+with the traders** in `src/entities/villagers/`, so a mob id must not collide with one of theirs.
 
 ## Step 1 — File it in its category's folder
 
@@ -100,7 +102,7 @@ impl Beniguma {
 
 **A kind is a plain constructor, not a trait impl.** `EntityBuilder::of(id, base)` starts the
 chain; `.build(world, position).await` spawns the entity and stamps the id. Spawning is
-`async` — `spawn_entity`, `set_byte` and `clear_ai_goals` are host round trips — so `spawn`
+`async` — `spawn_entity`, `set_int` and `clear_ai_goals` are host round trips — so `spawn`
 returns a boxed future (`SpawnFuture<'_>`) via `Box::pin(async move { .. })`, and the `apply`
 closure is itself `Box::pin(async move { .. })` because it awaits `apply_ai`. There is no
 `MobBuilder` trait and no `EntityBuilder` trait — do not reintroduce either.
@@ -108,23 +110,13 @@ closure is itself `Box::pin(async move { .. })` because it awaits `apply_ai`. Th
 ## Step 3 — Register it in two places
 
 1. **`pub mod <file>;`** in the matching category block of the `mod entities { mod mobs { .. } }` block in `lib.rs`.
-2. **One entry in `mob_kinds()`** in `lib.rs`, in id order:
+2. **One `kind!(category, module, Type, "Display Name")` entry in `mob_kinds()`** in `lib.rs`,
+   in id order. Then bump the array's length in the return type, or the build fails.
 
-    ```rust
-    entities::mobs::mob_kind::MobKind::of(
-        entities::mobs::docile::beniguma::Beniguma::LAYERS,
-        entities::mobs::docile::beniguma::Beniguma::CATEGORY,
-        entities::mobs::docile::beniguma::Beniguma::spawn,
-    ),
-    ```
-
-Then bump the array's length in the return type (`[MobKind; 65]` → `[MobKind; 66]`), or the
-build fails.
-
-The catalogue is a **`const`-built function**: `MobKind::of` takes the three values as
-arguments rather than being generic over the kind, because a kind's associated items cannot be
-reached through a trait object. That is also why it takes no label — nothing looks an id or a
-name up any more.
+The catalogue is a **`const`-built function**: the `kind!` macro passes the display name and the
+kind's three associated items to `MobKind::of`. The name lets `/abyss spawn` look the kind up;
+the layer list, category and constructor answer the spawn rule's questions without a second
+table.
 
 ## What `apply` can do
 
@@ -146,7 +138,7 @@ in `CATEGORY.apply_ai(entity).await` is a host round trip.
 - Never log with `println!` — use `tracing::{info, warn, error}`.
 - `CATEGORY` is **not** derived from the base type: the vanilla type says what a mob looks
   like, the category says what it is for. They may legitimately disagree.
-- Nothing filters on `CATEGORY` yet, so it is documentation and future intent, not behaviour.
+- `CATEGORY` supplies the shared AI goals and pathfinding through `CATEGORY.apply_ai(entity)`.
 - **Monster stats do not scale with depth.** A mob is exactly what its type says at every
   layer — do not add a depth multiplier.
 - What the API cannot do: no model/texture/hitbox, no resource pack, no size change, and
@@ -158,15 +150,14 @@ in `CATEGORY.apply_ai(entity).await` is a host round trip.
 
 ## Verification
 
-Run `just validate` (lint + fmt + release build) and `just doc`. The release build is
-required: debug builds fail to load in the Pumpkin runtime.
+Run `just validate` (lint, fmt-check, host tests, dependency audit and release build) and
+`just doc`. The release build is required: debug builds fail to load in the Pumpkin runtime.
 
 Do not edit `AGENTS.md` or any other doc as part of this change — see its Documentation Rule.
 Hearts are **half** the `MaxHealth` the kind sets.
 
 In game, a kind appears in a layer whose game rules allow natural spawning, through
-`CreatureSpawn`. There is no summon command at present, so that spawn rule is the only way to
-see one. State in the summary that in-game confirmation is pending if you have not run the
-server.
+`CreatureSpawn`; `/abyss spawn <entity>` can also place it deliberately. State in the summary
+that in-game confirmation is pending if you have not run the server.
 
 After finishing, summarize the files changed and ask the user whether to commit.

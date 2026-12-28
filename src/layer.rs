@@ -100,7 +100,7 @@ impl Layer {
     /// re-attached, so the rules win over whatever the world folder was saved with. This is
     /// per-world state: Minecraft's *difficulty* is server-wide and the pinned API exposes no
     /// setter, so it cannot make one layer peaceful while another stays hostile. `SpawnMonsters`
-    /// expresses the peaceful layers without touching damage or hunger in the layers below.
+    /// disables natural monsters in the peaceful layers and explicitly restores them below.
     #[must_use]
     pub const fn game_rules(self) -> &'static [(GameRule, GameRuleValue)] {
         match self {
@@ -110,7 +110,7 @@ impl Layer {
             | Self::Fourth
             | Self::Fifth
             | Self::Sixth
-            | Self::Seventh => &[],
+            | Self::Seventh => &[(GameRule::SpawnMonsters, GameRuleValue::Bool(true))],
         }
     }
 
@@ -281,5 +281,17 @@ mod tests {
     #[test]
     fn default_is_the_surface() {
         assert_eq!(Layer::default(), Layer::Orth);
+    }
+
+    #[test]
+    fn every_layer_explicitly_sets_monster_spawning() {
+        for layer in Layer::ALL {
+            let enabled = !matches!(layer, Layer::Orth | Layer::First);
+            let [(GameRule::SpawnMonsters, GameRuleValue::Bool(actual))] = layer.game_rules()
+            else {
+                panic!("{} must set only SpawnMonsters", layer.name());
+            };
+            assert_eq!(*actual, enabled);
+        }
     }
 }

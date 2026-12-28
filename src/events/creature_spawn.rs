@@ -17,6 +17,8 @@ use crate::events::event::Event;
 pub(crate) struct CreatureSpawn;
 
 impl Event for CreatureSpawn {
+    const BLOCKING: bool = true;
+
     async fn register(context: &Context) {
         context.register_event_handler::<CreatureSpawnEvent, _>(
             CreatureSpawn,
@@ -50,7 +52,9 @@ impl EventHandler<CreatureSpawnEvent> for CreatureSpawn {
             cancelled: true,
             ..data
         };
-        let _ = event.set(cancelled);
+        if let Err(error) = event.set(cancelled) {
+            tracing::error!("Failed to cancel the vanilla creature spawn: {error}");
+        }
     }
 }
 

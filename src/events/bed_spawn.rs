@@ -33,6 +33,8 @@ use crate::utils::tell;
 pub(crate) struct BedSpawn;
 
 impl Event for BedSpawn {
+    const BLOCKING: bool = true;
+
     async fn register(context: &Context) {
         context.register_event_handler::<PlayerSpawnChangeEvent, _>(
             BedSpawn,
@@ -43,6 +45,10 @@ impl Event for BedSpawn {
 }
 
 impl EventHandler<PlayerSpawnChangeEvent> for BedSpawn {
+    #[expect(
+        clippy::unused_async_trait_impl,
+        reason = "EventHandler::handle is async by the trait; this body only edits the event"
+    )]
     async fn handle(&self, _server: Server, event: EventRef<'_, PlayerSpawnChangeEvent>) {
         let Ok(data) = event.get() else {
             return;
@@ -62,6 +68,8 @@ impl EventHandler<PlayerSpawnChangeEvent> for BedSpawn {
             cancelled: true,
             ..data
         };
-        let _ = event.set(cancelled);
+        if let Err(error) = event.set(cancelled) {
+            tracing::error!("Failed to refuse the player-set spawn point: {error}");
+        }
     }
 }

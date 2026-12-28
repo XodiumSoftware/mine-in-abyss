@@ -23,3 +23,20 @@ pub(crate) trait Event {
     /// `Context::register_event_handler` itself returns its handler id synchronously.
     async fn register(context: &Context);
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Event;
+    use crate::events::{
+        bed_spawn::BedSpawn, creature_spawn::CreatureSpawn, layer_leave::LayerLeave,
+    };
+
+    #[test]
+    fn cancelling_handlers_may_edit_events() {
+        const {
+            assert!(<BedSpawn as Event>::BLOCKING);
+            assert!(<CreatureSpawn as Event>::BLOCKING);
+            assert!(<LayerLeave as Event>::BLOCKING);
+        }
+    }
+}

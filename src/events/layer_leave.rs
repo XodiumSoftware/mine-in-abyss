@@ -45,6 +45,8 @@ use crate::utils::{
 pub(crate) struct LayerLeave;
 
 impl Event for LayerLeave {
+    const BLOCKING: bool = true;
+
     async fn register(context: &Context) {
         context.register_event_handler::<PlayerMoveEvent, _>(
             LayerLeave,
@@ -110,7 +112,9 @@ impl EventHandler<PlayerMoveEvent> for LayerLeave {
             cancelled: true,
             ..data
         };
-        let _ = event.set(cancelled);
+        if let Err(error) = event.set(cancelled) {
+            tracing::error!("Failed to cancel the layer-crossing move: {error}");
+        }
     }
 }
 

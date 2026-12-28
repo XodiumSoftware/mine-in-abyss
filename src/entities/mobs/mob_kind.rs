@@ -26,9 +26,8 @@ pub(crate) struct MobKind {
     pub(crate) layers: &'static [Layer],
     /// How the kind behaves towards players, from the kind's `CATEGORY`.
     ///
-    /// No rule filters on it yet — the creature-spawn rule only asks where a kind may live —
-    /// but it is the same answer a difficulty tweak or a bestiary entry would read.
-    #[expect(dead_code, reason = "no rule reads a mob's category yet")]
+    /// Spawn replacement uses this to match the original creature's habitat and aggression,
+    /// and to keep aggressive kinds out of worlds with monster spawning disabled.
     pub(crate) category: MobCategory,
     /// Spawns the kind, from the kind's own `spawn` constructor.
     ///

@@ -52,10 +52,10 @@ impl MobCategory {
         self.into()
     }
 
-    /// Returns whether a mob of this category hunts players.
+    /// Returns whether this category represents unprovoked aggression for spawn matching.
     #[must_use]
-    pub fn is_hostile(self) -> bool {
-        matches!(self, Self::Hostile)
+    pub fn is_aggressive(self) -> bool {
+        matches!(self, Self::Hostile | Self::Aerial)
     }
 
     /// Applies the goals and pathfinding every kind of this category shares.

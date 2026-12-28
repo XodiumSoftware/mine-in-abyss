@@ -71,9 +71,10 @@ impl Worlds {
                 }
 
                 info!("World '{name}' ready for {}", layer.name());
-                READY.with(|r| r.borrow_mut().insert(name));
+                set_ready(name, true);
             } else {
                 warn!("World '{name}' was not created for {}", layer.name());
+                set_ready(name, false);
             }
         }
 
@@ -92,5 +93,31 @@ impl Worlds {
     #[must_use]
     pub fn count() -> usize {
         READY.with(|r| r.borrow().len())
+    }
+}
+
+/// Records whether a world is currently available.
+fn set_ready(name: String, ready: bool) {
+    READY.with(|worlds| {
+        if ready {
+            worlds.borrow_mut().insert(name);
+        } else {
+            worlds.borrow_mut().remove(&name);
+        }
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Worlds, set_ready};
+
+    #[test]
+    fn failed_reattachment_clears_ready_state() {
+        let name = String::from("world-setup-test");
+        set_ready(name.clone(), true);
+        assert!(Worlds::is_ready(&name));
+
+        set_ready(name.clone(), false);
+        assert!(!Worlds::is_ready(&name));
     }
 }

@@ -18,6 +18,9 @@ lint:
 test:
     cargo test --lib --target {{ _host }}
 
+fmt-check:
+    cargo fmt --all -- --check
+
 fmt:
     cargo fmt --all
 
@@ -36,7 +39,7 @@ build-copy: build
 doc:
     cargo doc --no-deps
 
-validate: lint test fmt build-copy
+validate: lint fmt-check test deps-audit build
 
 deps-audit:
     cargo deny check

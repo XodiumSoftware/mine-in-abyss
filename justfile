@@ -6,6 +6,9 @@ set shell := ["powershell.exe", "-NoProfile", "-Command"]
 _default:
     @just --list
 
+# Host target used to execute tests despite the default WASI build target.
+_host := `rustc --print host-tuple`
+
 lint:
     cargo clippy --all-targets --all-features -- -W clippy::pedantic -D warnings
 
@@ -13,7 +16,7 @@ lint:
 # functions only Pumpkin provides, so they cannot run here. The tests cover pure
 # logic (layers, catalogues) and run on the host target instead.
 test:
-    cargo test --lib --target x86_64-unknown-linux-gnu
+    cargo test --lib --target {{ _host }}
 
 fmt:
     cargo fmt --all
@@ -33,7 +36,7 @@ build-copy: build
 doc:
     cargo doc --no-deps
 
-validate: lint fmt build-copy
+validate: lint test fmt build-copy
 
 deps-audit:
     cargo deny check

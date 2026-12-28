@@ -39,6 +39,14 @@ build-copy: build
 doc:
     cargo doc --no-deps
 
+[unix]
+integration: build
+    bash tools/integration/run.sh
+
+[windows]
+integration: build
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/integration/run.ps1
+
 validate: lint fmt-check test deps-audit build
 
 deps-audit:

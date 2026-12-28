@@ -19,8 +19,7 @@
 //! - `<item>` — a custom item's display name, case-insensitive, e.g. `beniguma fur`
 //! - `<entity>` — a custom mob or trader's display name, case-insensitive
 //!
-//! Layer tab-completion is implemented but disabled: the Pumpkin host panics on any suggestion
-//! request (see [`LayerSuggestions`]).
+//! Layer, item and entity tab-completion uses server-side suggestions.
 //!
 //! # Permissions
 //!
@@ -29,13 +28,10 @@
 //! | `mine_in_abyss:command.abyss` | granted to ops at level 3+ |
 
 use pumpkin_plugin_api::command::{
-    Arg, ArgumentType, Command, CommandError, CommandNode, CommandSender, ConsumedArgs, StringType,
+    Arg, ArgumentType, Command, CommandError, CommandNode, CommandSender, CommandSuggestion,
+    CommandSuggestions, ConsumedArgs, StringType, SuggestionRequest,
 };
-#[cfg(any())]
-use pumpkin_plugin_api::command::{CommandSuggestion, CommandSuggestions, SuggestionRequest};
-use pumpkin_plugin_api::commands::CommandHandler;
-#[cfg(any())]
-use pumpkin_plugin_api::commands::CommandSuggestionHandler;
+use pumpkin_plugin_api::commands::{CommandHandler, CommandSuggestionHandler};
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::wit::pumpkin::plugin::permission::{
     Permission, PermissionDefault, PermissionLevel,
@@ -46,6 +42,9 @@ use crate::commands::command::Command as RegisterCommand;
 use crate::entities::villagers::catalogue as traders;
 use crate::items::catalogue;
 use crate::layer::Layer;
+
+/// Command usage shown when no executable branch was supplied.
+const USAGE: &str = "Usage: /abyss <layer> [player], /abyss item <item>, or /abyss spawn <entity>.";
 
 /// The `/abyss` command, registration and executor.
 ///
@@ -67,14 +66,28 @@ impl RegisterCommand for Abyss {
         let names: Vec<String> = Self::names().iter().map(ToString::to_string).collect();
 
         let layer_leaf =
-            CommandNode::argument("layer", &ArgumentType::String(StringType::SingleWord));
+            CommandNode::argument("layer", &ArgumentType::String(StringType::SingleWord)).suggest(
+                ValueSuggestions {
+                    values: layer_values,
+                },
+            );
         let layer_with_player =
-            CommandNode::argument("layer", &ArgumentType::String(StringType::SingleWord));
-        let player = CommandNode::argument("player", &ArgumentType::String(StringType::SingleWord));
+            CommandNode::argument("layer", &ArgumentType::String(StringType::SingleWord)).suggest(
+                ValueSuggestions {
+                    values: layer_values,
+                },
+            );
+        let player = CommandNode::argument("player", &ArgumentType::Players);
 
-        let item = CommandNode::argument("item", &ArgumentType::String(StringType::Greedy));
+        let item = CommandNode::argument("item", &ArgumentType::String(StringType::Greedy))
+            .suggest(ValueSuggestions {
+                values: item_values,
+            });
 
-        let entity = CommandNode::argument("entity", &ArgumentType::String(StringType::Greedy));
+        let entity = CommandNode::argument("entity", &ArgumentType::String(StringType::Greedy))
+            .suggest(ValueSuggestions {
+                values: entity_values,
+            });
 
         let command = Command::new(&names, Self::description())
             .then(layer_with_player.then(player).execute(Abyss))
@@ -113,17 +126,22 @@ impl CommandHandler for Abyss {
         server: Server,
         args: ConsumedArgs,
     ) -> Result<i32, CommandError> {
-        if let Arg::Simple(item) = args.get_value("item") {
+        if let Arg::Msg(item) = args.get_value("item") {
             return Ok(give(&sender, &item).await);
         }
 
-        if let Arg::Simple(entity) = args.get_value("entity") {
+        if let Arg::Msg(entity) = args.get_value("entity") {
             return Ok(spawn(&sender, &entity).await);
         }
 
         let Arg::Simple(layer) = args.get_value("layer") else {
             return Err(CommandError::InvalidConsumption(None));
         };
+
+        if layer.is_empty() {
+            sender.send_error(TextComponent::text(USAGE));
+            return Ok(0);
+        }
 
         let Some(layer) = Layer::from_id(&layer) else {
             sender.send_error(TextComponent::text(&format!(
@@ -136,7 +154,11 @@ impl CommandHandler for Abyss {
         let target = match sender.as_player() {
             Some(player) => Some(player),
             None => match args.get_value("player") {
-                Arg::Simple(name) if !name.is_empty() => server.get_player_by_name(&name),
+                Arg::Players(players) if players.len() == 1 => players.into_iter().next(),
+                Arg::Players(players) if players.len() > 1 => {
+                    sender.send_error(TextComponent::text("Select exactly one player."));
+                    return Ok(0);
+                }
                 _ => None,
             },
         };
@@ -178,8 +200,8 @@ impl CommandHandler for Abyss {
 /// Only a player can be given one: the console has no inventory, and the argument names an
 /// item rather than a recipient, so there is nothing to hand it to.
 ///
-/// The first empty slot is filled rather than a fixed one, so repeated use does not overwrite
-/// what was given before. A full inventory is reported rather than silently dropping the item.
+/// The host fills matching partial stacks and empty slots. A full inventory is reported rather
+/// than silently dropping the item.
 async fn give(sender: &CommandSender, name: &str) -> i32 {
     let Some(player) = sender.as_player() else {
         sender.send_error(TextComponent::text("Only a player can be given an item."));
@@ -194,15 +216,11 @@ async fn give(sender: &CommandSender, name: &str) -> i32 {
         return 0;
     };
 
-    let inventory = player.get_inventory().as_inventory();
-    let empty = (0..inventory.get_size()).find(|slot| inventory.get_item(*slot).is_none());
-
-    let Some(slot) = empty else {
+    let inventory = player.get_inventory();
+    if inventory.give_item(stack, false).await.is_some() {
         sender.send_error(TextComponent::text("Your inventory is full."));
         return 0;
-    };
-
-    inventory.set_item(slot, Some(stack)).await;
+    }
 
     sender.send_message(TextComponent::text(&format!("Gave one {name}.")));
     1
@@ -256,42 +274,105 @@ fn mob_names() -> Vec<&'static str> {
         .collect()
 }
 
-/// Suggests layer names for the `<layer>` argument.
-///
-/// **Disabled.** Attaching this with `CommandNode::suggest` makes the server panic on the
-/// first tab-completion request: Pumpkin's host calls `block_in_place` from the
-/// `Simulation` thread, which has no Tokio reactor, and panics before the plugin is
-/// reached. The handler is kept behind `cfg(any())` — which is never true — as a reference for
-/// re-enabling it; the gated code is excluded from compilation. Enabling it means restoring the
-/// `.suggest(LayerSuggestions)` calls in [`Abyss`]'s `register` and dropping the gates.
-#[cfg(any())]
-#[derive(Debug, Default, Clone, Copy)]
-struct LayerSuggestions;
+/// Supplies case-insensitive suggestions from a function returning candidate values.
+#[derive(Debug, Clone, Copy)]
+struct ValueSuggestions {
+    /// Returns every candidate, before filtering by the current input.
+    values: fn() -> Vec<String>,
+}
 
-#[cfg(any())]
-impl CommandSuggestionHandler for LayerSuggestions {
-    fn suggest(
+impl CommandSuggestionHandler for ValueSuggestions {
+    #[expect(
+        clippy::unused_async_trait_impl,
+        reason = "CommandSuggestionHandler::suggest is async by the trait; filtering is synchronous"
+    )]
+    async fn suggest(
         &self,
         _sender: CommandSender,
         _server: Server,
         request: SuggestionRequest,
     ) -> CommandSuggestions {
-        let prefix = request.remaining.to_ascii_lowercase();
+        suggestions(&request, (self.values)())
+    }
+}
 
-        let values = Layer::ALL
-            .into_iter()
-            .flat_map(|layer| [layer.id().to_string(), layer.number().to_string()])
-            .filter(|candidate| candidate.starts_with(&prefix))
-            .map(|value| CommandSuggestion {
-                value,
-                tooltip: None,
-            })
-            .collect();
+/// Filters candidates by the request prefix and computes its replacement range.
+fn suggestions(request: &SuggestionRequest, candidates: Vec<String>) -> CommandSuggestions {
+    let prefix = request.remaining.to_ascii_lowercase();
+    let values = candidates
+        .into_iter()
+        .filter(|candidate| candidate.to_ascii_lowercase().starts_with(&prefix))
+        .map(|value| CommandSuggestion {
+            value,
+            tooltip: None,
+        })
+        .collect();
+    let length = u32::try_from(request.input.len())
+        .unwrap_or(0)
+        .saturating_sub(request.start);
 
-        CommandSuggestions {
-            start: request.start,
-            length: u32::try_from(request.remaining.len()).unwrap_or(0),
+    CommandSuggestions {
+        start: request.start,
+        length,
+        values,
+    }
+}
+
+/// Every layer identifier and number accepted by `/abyss`.
+fn layer_values() -> Vec<String> {
+    Layer::ALL
+        .into_iter()
+        .flat_map(|layer| [layer.id().to_string(), layer.number().to_string()])
+        .collect()
+}
+
+/// Every custom item name accepted by `/abyss item`.
+fn item_values() -> Vec<String> {
+    catalogue::names().into_iter().map(String::from).collect()
+}
+
+/// Every custom mob and trader name accepted by `/abyss spawn`.
+fn entity_values() -> Vec<String> {
+    mob_names()
+        .into_iter()
+        .chain(traders::names())
+        .map(String::from)
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use pumpkin_plugin_api::command::SuggestionRequest;
+
+    use super::suggestions;
+
+    #[test]
+    fn suggestions_filter_case_insensitively_and_cover_the_argument() {
+        let request = SuggestionRequest {
+            input: "abyss item ORB".to_string(),
+            cursor: 14,
+            start: 11,
+            remaining: "ORB".to_string(),
+        };
+        let candidates = [
+            "Orb Piercer Spike",
+            "Orb Piercer Face Fragments",
+            "Beniguma Fur",
+        ]
+        .map(String::from)
+        .to_vec();
+
+        let result = suggestions(&request, candidates);
+        let values: Vec<_> = result.values.into_iter().map(|entry| entry.value).collect();
+
+        assert_eq!(result.start, 11);
+        assert_eq!(result.length, 3);
+        assert_eq!(
             values,
-        }
+            vec![
+                "Orb Piercer Spike".to_string(),
+                "Orb Piercer Face Fragments".to_string()
+            ]
+        );
     }
 }

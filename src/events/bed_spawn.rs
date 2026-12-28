@@ -1,4 +1,4 @@
-//! Refuses the spawn points a player tries to set for themselves.
+//! Refuses custom player spawn points.
 //!
 //! The Abyss is meant to be descended and escaped on its own terms: a bed at the bottom of
 //! `Seventh` would let a player skip the whole climb — and the Curse that comes with it —
@@ -7,19 +7,18 @@
 //!
 //! # What is refused
 //!
-//! Only a spawn point the player sets **by using a block**, which the host marks by calling
-//! `set_respawn_point` with `forced: false`. That covers beds and respawn anchors, and it
-//! deliberately excludes `/spawnpoint`, which passes `forced: true` because an operator
-//! asked for it. Operators keep their escape hatch; players do not get a free one.
+//! Every new custom spawn point is refused, including `/spawnpoint`, which the host marks as
+//! `forced: true`. The spawn API retains a dimension but not the actual custom-world identity,
+//! so an operator exception could send a player to a different world than the operator chose.
 //!
 //! Clearing a spawn point (`new_spawn: None`) is left alone, so anything that removes a
 //! respawn point still works.
 //!
 //! # What the player sees
 //!
-//! Cancelling the event is enough: the host never stores the point, and never sends its
-//! usual "Spawn point set" message, so this handler adds a short red action bar line —
-//! using a bed should not silently do nothing.
+//! Cancelling the event prevents the host from storing the point. For beds it also suppresses
+//! the usual "Spawn point set" message, so this handler adds a short red action bar line. The
+//! host's `/spawnpoint` command can still print success despite the cancelled change.
 
 use pumpkin_plugin_api::common::NamedColor;
 use pumpkin_plugin_api::events::{EventHandler, EventRef, PlayerSpawnChangeEvent};
@@ -28,7 +27,7 @@ use pumpkin_plugin_api::{Context, Server};
 use crate::events::event::Event;
 use crate::utils::tell;
 
-/// Refuses a player-set spawn point, leaving cleared and operator-set points alone.
+/// Refuses a new custom spawn point, leaving cleared points alone.
 #[derive(Debug, Default, Clone, Copy)]
 pub(crate) struct BedSpawn;
 
@@ -54,7 +53,7 @@ impl EventHandler<PlayerSpawnChangeEvent> for BedSpawn {
             return;
         };
 
-        if data.forced || data.new_spawn.is_none() {
+        if data.cancelled || data.new_spawn.is_none() {
             return;
         }
 
@@ -69,7 +68,7 @@ impl EventHandler<PlayerSpawnChangeEvent> for BedSpawn {
             ..data
         };
         if let Err(error) = event.set(cancelled) {
-            tracing::error!("Failed to refuse the player-set spawn point: {error}");
+            tracing::error!("Failed to refuse the custom spawn point: {error}");
         }
     }
 }

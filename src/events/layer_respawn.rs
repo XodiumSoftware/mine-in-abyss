@@ -2,8 +2,8 @@
 //!
 //! The Abyss is escaped on its own terms, so death is not a shortcut home: the player
 //! wakes up at `Orth`'s world spawn rather than wherever they died. Since
-//! [`BedSpawn`](super::bed_spawn::BedSpawn) refuses beds, there is no way to bank a spawn
-//! point further down and skip the climb.
+//! [`BedSpawn`](super::bed_spawn::BedSpawn) refuses custom spawn points, there is no way to
+//! bank a spawn point further down and skip the climb.
 //!
 //! # Why this event
 //!
